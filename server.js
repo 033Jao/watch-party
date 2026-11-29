@@ -59,7 +59,12 @@ app.use(helmet({
       imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
       mediaSrc: ["'self'", 'https:', 'blob:'],
       connectSrc: ["'self'", 'https:', 'wss:'],
-      frameSrc: ["'self'", 'https://www.youtube.com', 'https://www.youtube-nocookie.com'],
+      frameSrc: [
+        "'self'", 'https://www.youtube.com', 'https://www.youtube-nocookie.com',
+        'https://player.vimeo.com', 'https://www.dailymotion.com',
+        'https://player.twitch.tv', 'https://www.facebook.com',
+        'https://www.tiktok.com', 'https://player.kick.com'
+      ],
       fontSrc: ["'self'", 'data:', 'https:'],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
