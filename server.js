@@ -59,7 +59,7 @@ app.use(helmet({
       imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
       mediaSrc: ["'self'", 'https:', 'blob:'],
       connectSrc: ["'self'", 'https:', 'wss:'],
-      frameSrc: ["'self'", 'https://www.youtube.com', 'https://www.youtube-nocookie.com'],
+      frameSrc: ["'self'", 'https://www.youtube.com', 'https://www.youtube-nocookie.com'      ],
       fontSrc: ["'self'", 'data:', 'https:'],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
@@ -450,6 +450,17 @@ function allowSocketEvent(socket, event, limit, windowMs) {
   bucket.push(now);
   return true;
 }
+function isSupportedVideoId(videoId) {
+  if (typeof videoId !== 'string') return false;
+  if (/^yt:[\w-]{11}$/.test(videoId)) return true;
+  if (!videoId.startsWith('url:')) return false;
+  try {
+    const source = new URL(videoId.slice(4));
+    return ['http:', 'https:'].includes(source.protocol) &&
+      /\.(?:mp4|webm|ogv|ogg|m3u8)$/i.test(source.pathname);
+  } catch { return false; }
+}
+
 function publicRoomState(r) {
   return { videoId: r.videoId, playing: r.playing, time: r.time, updatedAt: r.updatedAt };
 }
@@ -631,10 +642,7 @@ io.on('connection', socket => {
         return;
       }
 
-      if (
-        typeof videoId !== 'string' ||
-        !/^(yt:[\w-]{11}|url:https?:\/\/\S{1,2000})$/.test(videoId)
-      ) {
+      if (!isSupportedVideoId(videoId)) {
         socket.emit('system', 'Link de vídeo inválido.');
         return;
       }
