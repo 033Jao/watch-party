@@ -368,6 +368,18 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 
+<style>
+#ownerTools{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+#ownerTools[hidden]{display:none}
+#ownerTools select{width:auto;min-width:62px;padding:.45rem;background:#11182b;color:#fff;border:1px solid #394564;border-radius:9px}
+#ownerTools button{padding:.45rem .65rem;font-size:.72rem}
+#reactionBar{display:flex;gap:.3rem;align-items:center}
+#reactionBar button{padding:.38rem .48rem;background:#191f36;border:1px solid #394564;border-radius:10px;box-shadow:none;font-size:1rem}
+#roomReactionLayer{position:absolute;inset:12% 0 auto;display:flex;justify-content:center;gap:.5rem;pointer-events:none;z-index:8}
+.room-reaction{font-size:clamp(2rem,7vw,3.6rem);filter:drop-shadow(0 4px 12px #0009);animation:reactionPop 1.6s ease-out forwards}
+@keyframes reactionPop{0%{opacity:0;transform:translateY(18px) scale(.5)}20%{opacity:1;transform:translateY(0) scale(1.15)}75%{opacity:1}100%{opacity:0;transform:translateY(-35px) scale(.85)}}
+@media(max-width:700px){#ownerTools{width:100%;justify-content:flex-end}#reactionBar button{padding:.32rem .4rem}}
+</style>
 </head>
 <body>
 <button type="button" id="socialOpenBtn" hidden aria-label="Abrir área Social" aria-expanded="false" title="Área Social">
@@ -459,7 +471,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
 <main id="app">
   <section id="stage">
     <div class="code">Sala <b id="roomCode"></b></div>
-    <div id="roomTools"><span id="roomPrivacy" class="small-label"></span><button type="button" id="copyInviteBtn" hidden>🔗 Copiar convite</button></div>
+    <div id="roomTools"><span id="roomPrivacy" class="small-label"></span><button type="button" id="copyInviteBtn" hidden>🔗 Copiar convite</button><div id="ownerTools" hidden><label class="small-label" for="roomLimitSelect">Limite</label><select id="roomLimitSelect" aria-label="Limite de participantes"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option></select><button type="button" id="closeRoomBtn" class="secondary">Encerrar sala</button></div></div>
     <div id="roomNotice" role="status"></div>
     <form class="bar" id="loadForm">
       <input id="url" placeholder="Link do YouTube ou de vídeo (.mp4, .m3u8)">
@@ -471,7 +483,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
       <video id="vid" playsinline hidden></video>
       <div id="floatingChat" aria-live="polite" aria-label="Comentários ao vivo sobre o vídeo"></div>
       <div id="screenTools">
-        <button type="button" id="toggleFloating" aria-pressed="true" title="Ativar ou desativar comentários na tela">💬 Comentários</button>
+        <div id="reactionBar" aria-label="Enviar reação ao vídeo"><button type="button" data-reaction="❤️">❤️</button><button type="button" data-reaction="😂">😂</button><button type="button" data-reaction="😱">😱</button><button type="button" data-reaction="🔥">🔥</button><button type="button" data-reaction="🍿">🍿</button></div><button type="button" id="toggleFloating" aria-pressed="true" title="Ativar ou desativar comentários na tela">💬 Comentários</button>
         <button type="button" id="fullscreenBtn" title="Abrir vídeo em tela cheia">⛶ Tela cheia</button>
       </div>
     </div>
@@ -507,7 +519,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const socket = io({ autoConnect: false, reconnection: true, reconnectionAttempts: 8, reconnectionDelay: 1000, reconnectionDelayMax: 10000, timeout: 10000 });
+const socket = io({ autoConnect: false, reconnection: true, reconnectionAttempts: Infinity, reconnectionDelay: 1000, reconnectionDelayMax: 10000, timeout: 15000 });
 let currentUser = null;
 const vid = $('vid');
 let yt, ytReady = false, kind = null, current = null, hls = null, applying = false, state = null;
@@ -587,9 +599,11 @@ function send(type, time, videoId) {
   socket.emit('action', { type, time, videoId });
 }
 setInterval(() => {
-  if (!isLeader || !state || !state.videoId || applying || current !== state.videoId) return;
-  if (Math.abs(P.time() - expected(state)) > 2) send('seek', P.time());
-}, 1000);
+  if (!state || !state.videoId || applying || current !== state.videoId || !roomJoined) return;
+  const drift=Math.abs(P.time()-expected(state));
+  if(isLeader){if(drift>2) send('seek',P.time());return;}
+  if(drift>2.25){P.seek(expected(state));if(state.playing)P.play();else P.pause();}
+}, 2000);
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, c => ({
@@ -651,6 +665,7 @@ function renderPeople(list) {
     const label = document.createElement('span'); label.textContent = person.name + (person.isOwner ? ' · DONO' : '') + (person.isLeader ? ' · LÍDER' : '');
     pill.append(avatar, label);
     if (isRoomOwner && person.id !== socket.id) {
+      const transfer = document.createElement('button'); transfer.type='button'; transfer.textContent='Passar liderança'; transfer.title='Transferir liderança para este participante'; transfer.addEventListener('click',()=>{if(confirm('Passar a liderança para '+person.name+'?')) socket.emit('room:transfer-leader',person.id);}); pill.append(transfer);
       const kick = document.createElement('button'); kick.type = 'button'; kick.textContent = 'Remover'; kick.title = 'Remover participante';
       kick.addEventListener('click', () => { if (confirm(`Remover ${person.name} da sala?`)) socket.emit('room:kick', person.id); });
       pill.append(kick);
@@ -674,6 +689,16 @@ function renderTyping(list) {
 
 let floatingEnabled = true;
 const floatingTimers = new Set();
+
+function showRoomReaction(data){
+  if(!data||!['❤️','😂','😱','🔥','👏','🍿','😍','😭'].includes(data.emoji)) return;
+  let layer=$('roomReactionLayer');
+  if(!layer){layer=document.createElement('div');layer.id='roomReactionLayer';$('screen').append(layer);}
+  const item=document.createElement('span');item.className='room-reaction';item.textContent=data.emoji;item.setAttribute('aria-label','Reação de '+(data.name||'participante'));
+  layer.append(item);while(layer.children.length>6)layer.firstElementChild.remove();
+  setTimeout(()=>item.remove(),1700);
+}
+document.querySelectorAll('[data-reaction]').forEach(button=>button.addEventListener('click',()=>{if(roomJoined)socket.emit('reaction',button.dataset.reaction);}));
 
 function showFloatingMessage(m) {
   if (!floatingEnabled) return;
@@ -734,7 +759,7 @@ function emitRoomJoin() {
   if (!activeRoomCode || !socket.connected || roomJoined) return;
   socket.emit('join', { room: activeRoomCode, password: activeJoinPassword, invite: activeInviteToken });
 }
-socket.on('connect', () => { emitRoomJoin(); });
+socket.on('connect', () => { emitRoomJoin(); if(activeRoomCode) logSystem('Conexão restabelecida. Sincronizando a sala...'); });
 socket.on('disconnect', () => {
   roomJoined = false; lastRoleKnown = false;
   isLeader = false;
@@ -754,6 +779,8 @@ socket.on('role', data => {
   if (changed) logSystem(isLeader ? (isRoomOwner ? 'Você é o dono e líder da sala! 👑' : 'Você assumiu a liderança temporariamente! 👑') : 'Você entrou como convidado.');
 });
 socket.on('presence', renderPeople);
+socket.on('friend:presence',()=>{loadFriends().catch(()=>{});});
+socket.on('reaction',showRoomReaction);
 socket.on('typing', renderTyping);
 socket.on('chat', m => { addMessage(m); showFloatingMessage(m); });
 socket.on('system', logSystem);
@@ -761,6 +788,7 @@ socket.on('room:details', data => {
   roomJoined = true;
   $('roomCode').textContent = data.code;
   $('roomPrivacy').textContent = `${data.isPrivate ? '🔒 Sala privada' : '🌐 Sala pública'} · limite de ${data.maxMembers} pessoas`;
+  $('ownerTools').hidden = !data.isOwner; $('roomLimitSelect').value=String(data.maxMembers);
 });
 socket.on('room:join-error', message => {
   roomJoined = false; activeRoomCode = ''; activeJoinPassword = ''; activeInviteToken = '';
@@ -772,6 +800,7 @@ socket.on('room:password-required', data => {
   $('roomIn').value = data.room; $('lobbyMessage').textContent = data.error || 'Digite a senha da sala.';
   $('joinPassword').focus();
 });
+socket.on('room:closed',()=>{roomJoined=false;activeRoomCode='';activeJoinPassword='';activeInviteToken='';socket.disconnect();$('app').style.display='none';$('lobby').style.display='grid';$('lobbyMessage').textContent='O dono encerrou esta sala.';});
 socket.on('room:kicked', () => {
   roomJoined = false; activeRoomCode = ''; activeJoinPassword = ''; activeInviteToken = '';
   socket.disconnect(); $('app').style.display = 'none'; $('lobby').style.display = 'grid';
@@ -978,6 +1007,8 @@ function connectToRoom(room, password = '', invite = '') {
   loadFriends().catch(()=>{});
   $('lobby').style.display = 'none'; $('app').style.display = 'grid';
 }
+$('roomLimitSelect').addEventListener('change',()=>{const value=Number($('roomLimitSelect').value);if(isRoomOwner)socket.emit('room:update-limit',value);});
+$('closeRoomBtn').addEventListener('click',()=>{if(isRoomOwner&&confirm('Encerrar a sala para todos os participantes?'))socket.emit('room:close');});
 $('privateRoom').addEventListener('change', () => { $('newRoomPassword').style.display = $('privateRoom').checked ? 'block' : 'none'; });
 $('createRoomBtn').onclick = async () => {
   const isPrivate = $('privateRoom').checked;
@@ -1037,7 +1068,7 @@ function hubItem(text, actions=[]) {
 async function loadFriends(){
   const data=await api('/api/friends'); const list=$('friendList'), req=$('friendRequests'); list.replaceChildren();req.replaceChildren();
   if(!data.friends.length) list.textContent='Ainda não há amigos adicionados.';
-  data.friends.forEach(u=>list.append(hubItem(u.display_name,[...( $('roomCode').textContent ? [{label:'Convidar',onClick:async()=>{try{await api('/api/rooms/'+encodeURIComponent($('roomCode').textContent)+'/invite/'+u.id,{method:'POST',body:'{}'});$('roomNotice').textContent='Convite enviado para '+u.display_name+'!'}catch(e){alert(e.message)}}}] : []),{label:'Remover',onClick:async()=>{if(confirm('Remover '+u.display_name+' dos amigos?')){await api('/api/friends/'+u.id,{method:'DELETE'});loadFriends()}}},{label:'Bloquear',onClick:async()=>{if(confirm('Bloquear '+u.display_name+'?')){await api('/api/blocks/'+u.id,{method:'POST',body:'{}'});loadFriends()}}}])));
+  data.friends.forEach(u=>list.append(hubItem((u.isOnline?'🟢':'⚫')+' '+u.display_name+(u.isOnline?' · online':' · offline'),[...( $('roomCode').textContent ? [{label:'Convidar',onClick:async()=>{try{await api('/api/rooms/'+encodeURIComponent($('roomCode').textContent)+'/invite/'+u.id,{method:'POST',body:'{}'});$('roomNotice').textContent='Convite enviado para '+u.display_name+'!'}catch(e){alert(e.message)}}}] : []),{label:'Remover',onClick:async()=>{if(confirm('Remover '+u.display_name+' dos amigos?')){await api('/api/friends/'+u.id,{method:'DELETE'});loadFriends()}}},{label:'Bloquear',onClick:async()=>{if(confirm('Bloquear '+u.display_name+'?')){await api('/api/blocks/'+u.id,{method:'POST',body:'{}'});loadFriends()}}}])));
   if(!data.incoming.length&&!data.outgoing.length) req.textContent='Nenhuma solicitação pendente.';
   data.incoming.forEach(u=>req.append(hubItem('Pedido de '+u.display_name,[{label:'Aceitar',onClick:async()=>{await api('/api/friends/'+u.request_id+'/respond',{method:'POST',body:JSON.stringify({accept:true})});await loadFriends();await loadNotifications()}},{label:'Recusar',onClick:async()=>{await api('/api/friends/'+u.request_id+'/respond',{method:'POST',body:JSON.stringify({accept:false})});loadFriends()}}])));
   data.outgoing.forEach(u=>req.append(hubItem('Aguardando: '+u.display_name)));
