@@ -59,12 +59,7 @@ app.use(helmet({
       imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
       mediaSrc: ["'self'", 'https:', 'blob:'],
       connectSrc: ["'self'", 'https:', 'wss:'],
-      frameSrc: [
-        "'self'", 'https://www.youtube.com', 'https://www.youtube-nocookie.com',
-        'https://player.vimeo.com', 'https://www.dailymotion.com',
-        'https://player.twitch.tv', 'https://www.facebook.com',
-        'https://www.tiktok.com', 'https://player.kick.com'
-      ],
+      frameSrc: ["'self'", 'https://www.youtube.com', 'https://www.youtube-nocookie.com'      ],
       fontSrc: ["'self'", 'data:', 'https:'],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
@@ -638,7 +633,8 @@ io.on('connection', socket => {
 
       if (
         typeof videoId !== 'string' ||
-        !/^(yt:[\w-]{11}|url:https?:\/\/\S{1,2000})$/.test(videoId)
+        !/^(yt:[\w-]{11}|url:https?:\/\/\S{1,2000})$/.test(videoId) ||
+        (videoId.startsWith('url:') && !/\.(?:mp4|webm|ogv|ogg|m3u8)(?:$|[?#])/i.test(new URL(videoId.slice(4)).pathname))
       ) {
         socket.emit('system', 'Link de vídeo inválido.');
         return;
