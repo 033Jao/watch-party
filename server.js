@@ -562,7 +562,8 @@ io.on('connection', socket => {
     const result=await pool.query('UPDATE rooms SET max_members=$1 WHERE code=$2 AND owner_id=$3 RETURNING max_members',[nextLimit,roomId,socket.user.id]);
     if(!result.rowCount) return;
     r.maxMembers=nextLimit;
-    io.to(roomId).emit('room:details',{code:roomId,isPrivate:r.isPrivate,maxMembers:nextLimit,isOwner:true});
+    const participants=await io.in(roomId).fetchSockets();
+    participants.forEach(client=>client.emit('room:details',{code:roomId,isPrivate:r.isPrivate,maxMembers:nextLimit,isOwner:String(client.user.id)===r.ownerUserId}));
     io.to(roomId).emit('system',`O dono alterou o limite da sala para ${nextLimit} participantes.`);
   });
 
