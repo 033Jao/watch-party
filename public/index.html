@@ -405,6 +405,102 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
 #joinPanelToggle:hover{filter:brightness(1.1)}
 #joinRoomSection .join-room-fields{grid-template-columns:1fr}
 @media(max-width:520px){#socialOpenBtn{right:10px;left:auto}}
+
+/* Nova direção visual da tela inicial: streaming lounge */
+#lobby{
+  position:relative;isolation:isolate;
+  width:min(100% - 40px,480px);
+  min-height:calc(100svh - 100px);
+  margin:0 auto;
+  padding:clamp(82px,13vh,150px) 0 clamp(48px,9vh,100px);
+  align-content:center;justify-items:stretch;gap:clamp(28px,5vh,46px);
+}
+#lobby:before{
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  width: min(92vw,460px);height:min(92vw,460px);border-radius:50%;
+  left:50%;top:47%;transform:translate(-50%,-50%);
+  background:radial-gradient(circle,#7258ec24 0%,#3a67b018 42%,transparent 72%);
+  filter:blur(12px);display:block;
+}
+.lobby-welcome{text-align:center;display:grid;justify-items:center;gap:0}
+.lobby-brand-mark{
+  position:relative;width:66px;height:66px;border-radius:22px;
+  display:grid;place-items:center;margin-bottom:24px;
+  color:white;font-size:25px;font-weight:900;
+  background:linear-gradient(145deg,#9b83ff,#6249dc);
+  border:1px solid #c1b4ff70;
+  box-shadow:0 14px 42px #785ce94a,inset 0 1px 0 #ffffff55;
+}
+.lobby-brand-mark span{transform:translateX(2px)}
+.lobby-brand-mark i{position:absolute;width:5px;height:5px;border-radius:50%;background:#8de9ff;right:-5px;top:8px;box-shadow:0 0 12px #8de9ff}
+.lobby-brand-mark i:nth-of-type(2){right:7px;top:-5px;width:4px;height:4px}
+.lobby-brand-mark i:nth-of-type(3){right:auto;left:-5px;top:35px;width:4px;height:4px}
+.lobby-eyebrow{display:flex;align-items:center;gap:9px;color:#a9a2d0;font-size:.65rem;font-weight:850;letter-spacing:.19em;margin-bottom:17px}
+.lobby-eyebrow span{width:19px;height:1px;background:linear-gradient(90deg,transparent,#a78bfa)}
+.lobby-welcome h1{
+  margin:0!important;font-size:clamp(2.7rem,10vw,4rem)!important;
+  line-height:.99!important;letter-spacing:-.075em!important;
+  color:#fff!important;background:none!important;
+  -webkit-text-fill-color:#fff!important;
+}
+.lobby-welcome h1 em{
+  font-style:normal;background:linear-gradient(95deg,#c9baff,#8bceff);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-fill-color:transparent;
+}
+.lobby-welcome p{max-width:330px;margin:17px auto 0;color:#9ca6c1;font-size:.94rem;line-height:1.65}
+.lobby-main-actions{width:100%;display:grid;gap:12px}
+.lobby-main-actions button{
+  width:100%;min-height:76px;padding:13px 17px;
+  display:flex;align-items:center;gap:13px;text-align:left;
+  border-radius:19px;font-size:1rem;font-weight:750;letter-spacing:0;
+  transition:transform .2s,box-shadow .2s,border-color .2s;
+}
+#createPanelToggle{
+  background:linear-gradient(115deg,#8f78f4,#6d55df)!important;
+  border:1px solid #b8aaff!important;color:#fff!important;
+  box-shadow:0 13px 34px #6d55df38,inset 0 1px 0 #ffffff55!important;
+}
+#createPanelToggle:hover{transform:translateY(-2px);box-shadow:0 17px 38px #6d55df50!important}
+.action-icon{
+  width:43px;height:43px;flex:none;display:grid;place-items:center;
+  border-radius:13px;background:#ffffff20;border:1px solid #ffffff25;
+  font-size:1.65rem;font-weight:400;
+}
+.action-copy{display:grid;gap:4px;flex:1}
+.action-copy strong{font-size:1rem}
+.action-copy small{font-size:.75rem;font-weight:500;color:#e2dcff;opacity:.86}
+.action-arrow{font-size:1.25rem;opacity:.8}
+#joinPanelToggle{
+  min-height:61px;border-radius:16px!important;
+  justify-content:flex-start;
+  background:#11182b!important;border:1px solid #303c5c!important;
+  color:#eef0ff!important;box-shadow:inset 0 1px 0 #ffffff0a!important;
+}
+#joinPanelToggle:hover{border-color:#ff7184!important;background:#19192d!important}
+.join-dot{width:9px;height:9px;border-radius:50%;background:#ff5c78;box-shadow:0 0 0 5px #ff5c781c,0 0 16px #ff5c78; margin:0 7px 0 5px}
+#joinPanelToggle .action-arrow{margin-left:auto;color:#ff8798}
+#socialOpenBtn{
+  top:calc(env(safe-area-inset-top,0px) + 14px)!important;right:16px!important;
+  padding:.62rem .86rem!important;border-radius:999px!important;
+  background:#151b30d9!important;border:1px solid #454d70!important;
+  box-shadow:0 8px 28px #0003!important;backdrop-filter:blur(14px);
+}
+#joinRoomSection,#createRoomSection{width:100%;box-sizing:border-box}
+@media(max-width:600px){
+  #lobby{width:calc(100% - 40px);min-height:calc(100svh - 92px);padding:clamp(72px,12vh,116px) 0 54px;gap:32px}
+  .lobby-brand-mark{width:58px;height:58px;border-radius:19px;margin-bottom:21px}
+  .lobby-welcome h1{font-size:clamp(2.55rem,10.5vw,3.25rem)!important}
+  .lobby-welcome p{font-size:.88rem;max-width:300px}
+  .lobby-main-actions button{min-height:72px}
+  #joinPanelToggle{min-height:58px}
+  #socialOpenBtn{top:calc(env(safe-area-inset-top,0px) + 12px)!important;right:14px!important}
+}
+@media(max-height:700px){
+  #lobby{padding-top:75px;padding-bottom:35px;gap:22px}
+  .lobby-brand-mark{width:52px;height:52px;margin-bottom:14px}
+  .lobby-welcome p{margin-top:12px}
+}
 </style>
 </head>
 <body>
@@ -435,9 +531,15 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
 </section>
 
 <form id="lobby" style="display:none">
+  <div class="lobby-welcome">
+    <div class="lobby-brand-mark" aria-hidden="true"><span>▶</span><i></i><i></i><i></i></div>
+    <div class="lobby-eyebrow"><span></span> SUA PRÓXIMA SESSÃO COMEÇA AQUI</div>
+    <h1>Assista junto.<br><em>Mesmo de longe.</em></h1>
+    <p>Crie uma sala e chame quem você gosta. O play fica muito melhor acompanhado.</p>
+  </div>
   <div class="lobby-main-actions">
-    <button type="button" id="createPanelToggle">✨ Criar sala</button>
-    <button type="button" id="joinPanelToggle">ou entrar em uma sala</button>
+    <button type="button" id="createPanelToggle"><span class="action-icon" aria-hidden="true">＋</span><span class="action-copy"><strong>Criar uma sala</strong><small>Comece uma sessão e convide seus amigos</small></span><span class="action-arrow" aria-hidden="true">↗</span></button>
+    <button type="button" id="joinPanelToggle"><span class="join-dot" aria-hidden="true"></span><span>Tenho um código de sala</span><span class="action-arrow" aria-hidden="true">→</span></button>
   </div>
 
   <section id="createRoomSection" class="lobby-options" hidden>
