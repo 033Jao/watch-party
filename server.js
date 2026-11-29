@@ -446,7 +446,7 @@ const room = id => (rooms[id] ??= {
 function publishPresence(roomId) {
   const r = rooms[roomId];
   if (!r) return;
-  const people = [...r.members.entries()].map(([id, member]) => ({ id, name: member.name, isCreator: id === r.leaderId, isLeader: id === r.leaderId, isOwner: member.isOwner }));
+  const people = [...r.members.entries()].map(([id, member]) => ({ id, name: member.name, avatarUrl: member.avatarUrl || '', isCreator: id === r.leaderId, isLeader: id === r.leaderId, isOwner: member.isOwner }));
   io.to(roomId).emit('presence', people);
 }
 
@@ -503,7 +503,7 @@ io.on('connection', socket => {
       if (!canJoinRoom(r.members, r.ownerUserId, socket.user.id, settings.max_members)) { joiningRoom = false; socket.emit('room:join-error', `Esta sala atingiu o limite de ${settings.max_members} participantes.`); return; }
       roomId = requestedRoom;
       name = socket.user.display_name;
-      r.members.set(socket.id, { name, userId: String(socket.user.id), isOwner });
+      r.members.set(socket.id, { name, userId: String(socket.user.id), isOwner, avatarUrl: socket.user.avatar_url || '' });
       r.users = r.members.size;
 
       // O dono tem prioridade absoluta ao entrar. Na ausência dele,
@@ -618,6 +618,7 @@ io.on('connection', socket => {
     const r = rooms[roomId];
     io.to(roomId).emit('chat', {
       name,
+      avatarUrl: socket.user.avatar_url || '',
       text: message,
       isCreator: socket.id === r.leaderId,
       isLeader: socket.id === r.leaderId,
