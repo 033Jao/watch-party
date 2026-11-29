@@ -137,7 +137,7 @@ button{border-radius:13px;box-shadow:0 5px 16px #0002}button.secondary{backgroun
 
 
 /* Área Social em painel lateral */
-#socialOpenBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:14px;z-index:950;display:flex;align-items:center;gap:.55rem;padding:.68rem .9rem;border:1px solid #6555a8;border-radius:14px;background:linear-gradient(135deg,#8d76f5,#5d49c8);color:#fff;box-shadow:0 9px 28px #0006;font-size:.86rem;font-weight:800}
+#socialOpenBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;left:auto;z-index:950;display:flex;align-items:center;gap:.55rem;padding:.68rem .9rem;border:1px solid #6555a8;border-radius:14px;background:linear-gradient(135deg,#8d76f5,#5d49c8);color:#fff;box-shadow:0 9px 28px #0006;font-size:.86rem;font-weight:800}
 #socialOpenBtn[hidden]{display:none}
 #socialOpenBtn span:first-child{font-size:1.2rem;line-height:1}
 #socialDrawer{position:fixed;inset:0;z-index:1000}
@@ -152,7 +152,7 @@ button{border-radius:13px;box-shadow:0 5px 16px #0002}button.secondary{backgroun
 #socialPanel .hub-heading{align-items:flex-start;flex-direction:column;gap:.25rem}
 #socialPanel .hub-grid{grid-template-columns:1fr}
 @keyframes socialSlideIn{from{opacity:.7;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
-@media(max-width:520px){#socialOpenBtn{top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;padding:.62rem .8rem}#socialPanel{width:min(94vw,460px);padding:.8rem}}
+@media(max-width:520px){#socialOpenBtn{top:calc(env(safe-area-inset-top,0px) + 10px);right:10px;left:auto;padding:.62rem .8rem}#socialPanel{width:min(94vw,460px);padding:.8rem}}
 @media(min-width:701px){
   #app{display:none;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100svh;min-height:650px;max-height:100svh}
   #stage{display:flex;flex-direction:column;min-width:0;overflow:auto}
@@ -394,6 +394,17 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
 .room-reaction{font-size:clamp(2rem,7vw,3.6rem);filter:drop-shadow(0 4px 12px #0009);animation:reactionPop 1.6s ease-out forwards}
 @keyframes reactionPop{0%{opacity:0;transform:translateY(18px) scale(.5)}20%{opacity:1;transform:translateY(0) scale(1.15)}75%{opacity:1}100%{opacity:0;transform:translateY(-35px) scale(.85)}}
 @media(max-width:700px){#ownerTools{width:100%;justify-content:flex-end}#reactionBar button{padding:.32rem .4rem}}
+
+
+/* Ajustes solicitados para a tela inicial */
+#socialOpenBtn{right:14px;left:auto}
+#lobby:before{display:none}
+.lobby-main-actions{gap:.9rem}
+.lobby-main-actions button{width:100%;min-height:68px}
+#joinPanelToggle{border-radius:999px!important;background:linear-gradient(135deg,#ff465d,#d51f43)!important;border-color:#ff7184!important;color:#fff!important;box-shadow:0 9px 28px #e52d4d38!important}
+#joinPanelToggle:hover{filter:brightness(1.1)}
+#joinRoomSection .join-room-fields{grid-template-columns:1fr}
+@media(max-width:520px){#socialOpenBtn{right:10px;left:auto}}
 </style>
 </head>
 <body>
@@ -426,7 +437,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
 <form id="lobby" style="display:none">
   <div class="lobby-main-actions">
     <button type="button" id="createPanelToggle">✨ Criar sala</button>
-    <button type="button" id="joinPanelToggle">🔴 Entrar em uma sala</button>
+    <button type="button" id="joinPanelToggle">ou entrar em uma sala</button>
   </div>
 
   <section id="createRoomSection" class="lobby-options" hidden>
