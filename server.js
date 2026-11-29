@@ -452,12 +452,12 @@ function allowSocketEvent(socket, event, limit, windowMs) {
 }
 function isSupportedVideoId(videoId) {
   if (typeof videoId !== 'string') return false;
-  if (/^yt:[\\w-]{11}$/.test(videoId)) return true;
+  if (/^yt:[\w-]{11}$/.test(videoId)) return true;
   if (!videoId.startsWith('url:')) return false;
   try {
     const source = new URL(videoId.slice(4));
     return ['http:', 'https:'].includes(source.protocol) &&
-      /\\.(?:mp4|webm|ogv|ogg|m3u8)$/i.test(source.pathname);
+      /\.(?:mp4|webm|ogv|ogg|m3u8)$/i.test(source.pathname);
   } catch { return false; }
 }
 
