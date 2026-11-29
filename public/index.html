@@ -604,7 +604,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
     <div id="roomTools"><span id="roomPrivacy" class="small-label"></span><button type="button" id="copyInviteBtn" hidden>🔗 Copiar convite</button><div id="ownerTools" hidden><label class="small-label" for="roomLimitSelect">Limite</label><select id="roomLimitSelect" aria-label="Limite de participantes"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option></select><button type="button" id="closeRoomBtn" class="secondary">Encerrar sala</button></div></div>
     <div id="roomNotice" role="status"></div>
     <form class="bar" id="loadForm">
-      <input id="url" placeholder="YouTube, Vimeo, Twitch, TikTok, Dailymotion ou link direto">
+      <input id="url" placeholder="Link do YouTube ou vídeo direto (MP4, WebM, OGG, M3U8)">
       <button>Adicionar vídeo</button>
     </form>
     <div id="screen">
@@ -668,41 +668,15 @@ const parseSrc = input => {
   const normalizedInput = /^https?:\/\//i.test(input) ? input : 'https://' + input;
   try { u = new URL(normalizedInput); } catch { return null; }
   if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) return null;
-  const host = u.hostname.toLowerCase().replace(/^www\./, '');
-  const path = u.pathname;
-  let embed = null;
-  if (host === 'vimeo.com' || host === 'player.vimeo.com') {
-    const id = path.match(/(?:video\/)?(\d+)/)?.[1];
-    if (id) embed = 'https://player.vimeo.com/video/' + id + '?autoplay=0&title=0&byline=0&portrait=0';
-  } else if (host === 'dailymotion.com' || host === 'dai.ly') {
-    const id = host === 'dai.ly' ? path.slice(1).split('/')[0] : path.match(/\/video\/([\w]+)/)?.[1];
-    if (id) embed = 'https://www.dailymotion.com/embed/video/' + id;
-  } else if (host === 'twitch.tv') {
-    const video = path.match(/^\/videos\/(\d+)/)?.[1];
-    const channel = path.match(/^\/([\w]+)\/?$/)?.[1];
-    const parent = encodeURIComponent(location.hostname);
-    if (video) embed = 'https://player.twitch.tv/?video=' + video + '&parent=' + parent;
-    else if (channel && !['directory','downloads','jobs','p','settings','wallet'].includes(channel.toLowerCase()))
-      embed = 'https://player.twitch.tv/?channel=' + encodeURIComponent(channel) + '&parent=' + parent + '&muted=false';
-  } else if (host === 'facebook.com' || host === 'm.facebook.com' || host === 'fb.watch') {
-    embed = 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(u.href) + '&show_text=false';
-  } else if (host === 'tiktok.com') {
-    const id = path.match(/\/video\/(\d+)/)?.[1];
-    if (id) embed = 'https://www.tiktok.com/player/v1/' + id;
-  } else if (host === 'kick.com') {
-    const channel = path.match(/^\/([\w.-]+)\/?$/)?.[1];
-    if (channel) embed = 'https://player.kick.com/' + encodeURIComponent(channel);
-  }
-  if (embed) return 'url:' + embed;
-  if (directMedia(u.href)) return 'url:' + u.href;
-  return null;
+  if (!directMedia(u.pathname)) return null;
+  return 'url:' + u.href;
 };
 
 const P = {
-  time: () => kind === 'yt' ? (ytReady ? yt.getCurrentTime() : 0) : kind === 'embed' ? 0 : vid.currentTime,
-  seek: t => kind === 'yt' ? yt.seekTo(t, true) : kind === 'embed' ? undefined : (vid.currentTime = t),
-  play: () => kind === 'yt' ? yt.playVideo() : kind === 'embed' ? undefined : vid.play().catch(() => logSystem('Toque no play do vídeo para começar.')),
-  pause: () => kind === 'yt' ? yt.pauseVideo() : kind === 'embed' ? undefined : vid.pause()
+  time: () => kind === 'yt' ? (ytReady ? yt.getCurrentTime() : 0) : vid.currentTime,
+  seek: t => kind === 'yt' ? yt.seekTo(t, true) : (vid.currentTime = t),
+  play: () => kind === 'yt' ? yt.playVideo() : vid.play().catch(() => logSystem('Toque no play do vídeo para começar.')),
+  pause: () => kind === 'yt' ? yt.pauseVideo() : vid.pause()
 };
 
 function onYouTubeIframeAPIReady() {
@@ -716,8 +690,6 @@ function loadSrc(src, t) {
   current = src;
   const i = src.indexOf(':'); const sourceKind = src.slice(0, i); const v = src.slice(i + 1);
   if (hls) { hls.destroy(); hls = null; }
-  $('externalFrame').hidden = true;
-  $('externalFrame').removeAttribute('src');
   $('ytWrap').hidden = sourceKind !== 'yt';
   vid.hidden = sourceKind === 'yt';
   if (sourceKind === 'yt') { kind = 'yt'; vid.pause(); if (ytReady) yt.cueVideoById(v, t); return; }
@@ -958,7 +930,6 @@ socket.on('role', data => {
   isLeader = nextLeader; isRoomOwner = nextOwner; lastRoleKnown = true;
   $('loadForm').hidden = !isLeader;
   $('vid').controls = isLeader;
-  $('externalFrame').style.pointerEvents = isLeader ? 'auto' : 'none';
   $('screen').classList.toggle('guest', !isLeader);
   if (changed) logSystem(isLeader ? (isRoomOwner ? 'Você é o dono e líder da sala! 👑' : 'Você assumiu a liderança temporariamente! 👑') : 'Você entrou como convidado.');
 });
@@ -1236,7 +1207,7 @@ $('loadForm').onsubmit = e => {
   e.preventDefault();
   if (!isLeader) return logSystem('Somente o líder atual pode adicionar vídeos.');
   const src = parseSrc($('url').value.trim());
-  if (!src) return logSystem('Não reconheci esse vídeo. Use YouTube, Vimeo, Twitch, Dailymotion, Facebook, TikTok, Kick ou um link direto MP4/WebM/M3U8.');
+  if (!src) return logSystem('Link incompatível com sincronização. Use YouTube ou um link direto de vídeo MP4, WebM, OGG ou M3U8. Vimeo, Twitch e páginas de outros serviços ainda não são compatíveis.');
   send('load', 0, src);
   apply(state);
   $('url').value = '';
