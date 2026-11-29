@@ -497,6 +497,7 @@ io.on('connection', socket => {
   let roomId = null;
   let historyId = null;
   let joiningRoom = false;
+  let typingTimeout = null;
   let name = socket.user.display_name;
 
   socket.on('join', async payload => {
@@ -548,7 +549,9 @@ io.on('connection', socket => {
         .then(result => { historyId = result.rows[0].id; })
         .catch(err => console.error('Falha ao salvar histórico:', err));
       socket.emit('state', publicRoomState(r));
-      socket.emit('room:details', { code: roomId, isPrivate: r.isPrivate, maxMembers: r.maxMembers, isOwner: String(socket.user.id) === r.ownerUserId });
+      const inviteOrigin = configuredPublicUrl || `${socket.request.headers['x-forwarded-proto'] || 'http'}://${socket.request.headers.host}`;
+      const inviteUrl = `${inviteOrigin}/?room=${encodeURIComponent(roomId)}&invite=${encodeURIComponent(settings.invite_token)}`;
+      socket.emit('room:details', { code: roomId, isPrivate: r.isPrivate, maxMembers: r.maxMembers, isOwner: String(socket.user.id) === r.ownerUserId, inviteUrl });
       io.to(roomId).emit('system', `${name} entrou na sala`);
       publishPresence(roomId);
     } catch (err) { joiningRoom = false; console.error('Falha ao entrar na sala:', err); socket.emit('system', 'Não foi possível entrar na sala.'); }
@@ -680,11 +683,24 @@ io.on('connection', socket => {
   });
 
   socket.on('typing', active => {
-    if (!roomId || !rooms[roomId] || !allowSocketEvent(socket, 'typing', 8, 1000)) return;
+    if (!roomId || !rooms[roomId] || typeof active !== 'boolean' || !allowSocketEvent(socket, 'typing', 4, 5000)) return;
     const r = rooms[roomId];
-    if (active) r.typing.add(socket.id);
-    else r.typing.delete(socket.id);
-    publishTyping(roomId);
+    if (active) {
+      const wasTyping = r.typing.has(socket.id);
+      r.typing.add(socket.id);
+      if (!wasTyping) publishTyping(roomId);
+      clearTimeout(typingTimeout);
+      const typingRoomId = roomId;
+      typingTimeout = setTimeout(() => {
+        const currentRoom = rooms[typingRoomId];
+        if (currentRoom && currentRoom.typing.delete(socket.id)) publishTyping(typingRoomId);
+        typingTimeout = null;
+      }, 4000);
+    } else {
+      clearTimeout(typingTimeout);
+      typingTimeout = null;
+      if (r.typing.delete(socket.id)) publishTyping(roomId);
+    }
   });
 
   socket.on('chat', text => {
@@ -705,11 +721,14 @@ io.on('connection', socket => {
       })
     });
 
-    r.typing.delete(socket.id);
-    publishTyping(roomId);
+    clearTimeout(typingTimeout);
+    typingTimeout = null;
+    if (r.typing.delete(socket.id)) publishTyping(roomId);
   });
 
   socket.on('disconnect', async () => {
+    clearTimeout(typingTimeout);
+    typingTimeout = null;
     const userKey=String(socket.user.id);
     const remainingConnections=Math.max(0,(onlineUsers.get(userKey)||1)-1);
     if(remainingConnections) onlineUsers.set(userKey,remainingConnections);
