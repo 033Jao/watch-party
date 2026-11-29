@@ -642,7 +642,7 @@ io.on('connection', socket => {
         return;
       }
 
-      if (!isSupportedVideoId(videoId) {
+      if (!isSupportedVideoId(videoId)) {
         socket.emit('system', 'Link de vídeo inválido.');
         return;
       }
