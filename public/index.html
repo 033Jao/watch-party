@@ -39,6 +39,7 @@ h1{font-size:clamp(2.5rem,9vw,3.2rem);font-weight:800;line-height:.96;margin:0 0
 #emptyScreen:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#08051508 35%,#080515a8 100%);pointer-events:none}
 #screen.has-video #emptyScreen{display:none}
 #screen:not(.has-video) #screenTools{display:none}
+#screen:not(.has-video) #floatingChat{display:none}
 #vid[hidden],#ytWrap[hidden]{display:none}
 #floatingChat{position:absolute;inset:0;z-index:20;overflow:hidden;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:.55rem;padding:1rem 1rem 4.2rem}
 .float-message{max-width:min(82%,560px);display:flex;align-items:flex-start;gap:.5rem;padding:.55rem .8rem;border:1px solid #ffffff30;border-radius:15px;background:#160f24d9;box-shadow:0 5px 22px #0008;backdrop-filter:blur(8px);color:#fff;animation:floatIn .25s ease-out;overflow-wrap:anywhere}
