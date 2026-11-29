@@ -233,6 +233,24 @@ app.get('/api/me', requireAuth, async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: 'Não foi possível carregar sua conta.' }); }
 });
 
+app.get('/api/avatar/:userId', requireAuth, async (req, res) => {
+  const userId = String(req.params.userId || '');
+  if (!isValidUserId(userId)) return res.sendStatus(404);
+  try {
+    const result = await pool.query('SELECT avatar_url FROM users WHERE id=$1', [userId]);
+    const avatar = result.rows[0]?.avatar_url || '';
+    if (!avatar) return res.sendStatus(404);
+    res.set('Cache-Control', 'private, max-age=300');
+    if (/^https:\/\//i.test(avatar)) return res.redirect(302, avatar);
+    const match = avatar.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/);
+    if (!match) return res.sendStatus(404);
+    res.type('jpeg').send(Buffer.from(match[1], 'base64'));
+  } catch (err) {
+    console.error('Falha ao carregar avatar:', err);
+    res.sendStatus(500);
+  }
+});
+
 app.post('/api/logout', requireAuth, (req, res) => {
   const userId = String(req.session.userId);
   req.session.destroy(async err => {
@@ -503,7 +521,7 @@ io.on('connection', socket => {
       if (!canJoinRoom(r.members, r.ownerUserId, socket.user.id, settings.max_members)) { joiningRoom = false; socket.emit('room:join-error', `Esta sala atingiu o limite de ${settings.max_members} participantes.`); return; }
       roomId = requestedRoom;
       name = socket.user.display_name;
-      r.members.set(socket.id, { name, userId: String(socket.user.id), isOwner, avatarUrl: socket.user.avatar_url || '' });
+      r.members.set(socket.id, { name, userId: String(socket.user.id), isOwner, avatarUrl: socket.user.avatar_url ? `/api/avatar/${socket.user.id}` : '' });
       r.users = r.members.size;
 
       // O dono tem prioridade absoluta ao entrar. Na ausência dele,
@@ -618,7 +636,7 @@ io.on('connection', socket => {
     const r = rooms[roomId];
     io.to(roomId).emit('chat', {
       name,
-      avatarUrl: socket.user.avatar_url || '',
+      avatarUrl: socket.user.avatar_url ? `/api/avatar/${socket.user.id}` : '',
       text: message,
       isCreator: socket.id === r.leaderId,
       isLeader: socket.id === r.leaderId,
