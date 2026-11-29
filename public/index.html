@@ -502,6 +502,209 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
   .lobby-welcome p{margin-top:12px}
 }
 </style>
+
+<!-- Redesign Watch Party Cinema Premium: somente apresentação visual, sem alterar a lógica. -->
+<style id="watch-party-cinema-theme">
+:root{
+  --bg:#090809;--panel:#151113;--panel2:#211719;--line:#493039;
+  --text:#f5eee7;--muted:#b8a7a0;--lamp:#d7b56d;--purple:#8e2438;
+  --accent:#c84a54;--success:#70c79d;
+  color-scheme:dark;
+}
+html{background:#090809}
+body{
+  color:#f5eee7;
+  background:
+    radial-gradient(ellipse at 50% -18%,#67202d55 0,transparent 48%),
+    radial-gradient(ellipse at 100% 65%,#35151d38 0,transparent 38%),
+    linear-gradient(145deg,#090809 0%,#100c0e 55%,#090809 100%);
+}
+body:before{
+  opacity:.1;
+  background-image:linear-gradient(#d7b56d0a 1px,transparent 1px),linear-gradient(90deg,#d7b56d0a 1px,transparent 1px);
+}
+h1,.lobby-welcome h1,#authView h1{
+  font-family:Georgia,"Times New Roman",serif;
+  letter-spacing:-.045em!important;
+}
+#authView{max-width:500px}
+.auth-card{
+  background:linear-gradient(155deg,#211719f5,#100d0ef7 70%);
+  border:1px solid #725044;
+  border-radius:24px;
+  box-shadow:0 30px 100px #000b,0 0 70px #8e24381c;
+}
+.auth-card:before{
+  background:radial-gradient(circle,#d7b56d24 0%,#8e24381a 48%,transparent 72%);
+}
+.auth-card:after{
+  content:"✦  CINEMA PARTICULAR";
+  border-color:#9b794b80;background:#d7b56d12;color:#e5c98c;
+  letter-spacing:.18em;
+}
+#authView h1,#lobby h1{
+  background:linear-gradient(100deg,#fff7eb 8%,#e8d3a8 55%,#c58b75 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hint{color:#c0b0a8}
+.auth-tabs{background:#100d0f;border-color:#493039}
+.auth-tabs button{color:#bba9a0}
+.auth-tabs button.active{
+  background:linear-gradient(135deg,#d7b56d,#a77b42);
+  color:#1b1210;box-shadow:0 5px 18px #d7b56d35;
+}
+input{
+  background:#100d0f;border-color:#493039;color:#f7efe7;
+}
+input::placeholder{color:#897a75}
+input:focus{border-color:#d7b56d;box-shadow:0 0 0 3px #d7b56d25}
+button{
+  background:linear-gradient(135deg,#a52b40,#681b2c);
+  color:#fff7ef;border-color:#bd5961;
+  box-shadow:0 8px 24px #8e24382b;
+}
+button:hover{box-shadow:0 10px 28px #8e243844}
+button:focus-visible,input:focus-visible{outline-color:#e5c98c}
+#lobby:before{
+  background:radial-gradient(circle,#8e24382b 0%,#d7b56d10 42%,transparent 72%);
+}
+.lobby-brand-mark{
+  background:linear-gradient(145deg,#d7b56d,#8e633d);
+  border:1px solid #f0d69b99;color:#211511;
+  box-shadow:0 14px 42px #d7b56d35,inset 0 1px 0 #ffffff66;
+}
+.lobby-brand-mark i{background:#f4dca6;box-shadow:0 0 12px #f4dca6}
+.lobby-eyebrow{color:#d8bd8d}
+.lobby-eyebrow span{background:linear-gradient(90deg,transparent,#d7b56d)}
+.lobby-welcome h1 em{
+  background:linear-gradient(95deg,#f0d9a5,#bd7771);
+  -webkit-background-clip:text;background-clip:text;
+}
+.lobby-welcome p{color:#b9a9a1}
+#createPanelToggle{
+  background:linear-gradient(115deg,#a52b40,#681b2c)!important;
+  border:1px solid #c46c70!important;color:#fff8f0!important;
+  box-shadow:0 13px 34px #8e24383d,inset 0 1px 0 #ffffff35!important;
+}
+#createPanelToggle:hover{box-shadow:0 17px 38px #8e243850!important}
+.action-icon{background:#ffffff16;border-color:#ffffff28}
+#joinPanelToggle{
+  background:linear-gradient(145deg,#1b1416,#110e0f)!important;
+  border:1px solid #71513f!important;color:#f1e5d7!important;
+}
+#joinPanelToggle:hover{border-color:#d7b56d!important;background:#241619!important}
+.join-dot{background:#c94b56;box-shadow:0 0 0 5px #c94b561c,0 0 16px #c94b56}
+#joinPanelToggle .action-arrow{color:#e1bf7a}
+#joinRoomSection{
+  background:linear-gradient(145deg,#211719,#120e10)!important;
+  border-color:#70434a!important;
+}
+#joinRoomSection #roomIn,#joinRoomSection #joinPassword{
+  background:#0e0b0c;border-color:#54343a;color:#f7efe7;
+}
+#joinRoomSection button{
+  background:linear-gradient(135deg,#a52b40,#681b2c)!important;
+  border-color:#bd5961!important;color:#fff7ef!important;
+}
+#socialOpenBtn{
+  background:linear-gradient(145deg,#261719ed,#140f11ed)!important;
+  border:1px solid #806344!important;color:#f1dfbd!important;
+  box-shadow:0 8px 28px #0006!important;
+}
+#socialPanel{
+  background:linear-gradient(160deg,#1c1416,#0d0a0b)!important;
+  border-right-color:#614047!important;
+}
+.social-panel-head{border-bottom-color:#493039}
+#closeSocialBtn{background:#241719;border-color:#65434a;color:#f1e5d7}
+.community-hub,.hub-card{
+  background:linear-gradient(150deg,#211719,#151012)!important;
+  border-color:#493039!important;
+}
+.hub-item{background:#100d0f;border-color:#493039}
+#profileBar{
+  background:linear-gradient(110deg,#211719,#120e10)!important;
+  border-color:#614047!important;
+}
+#profileAvatar{border-color:#d7b56d;box-shadow:0 0 0 4px #d7b56d1c}
+#profileEditor{background:#1b1416;border-color:#614047}
+#profileBar #logoutBtn{background:#211719;border-color:#65434a;color:#eadfd4}
+#app{background:#090809e8}
+#stage{scrollbar-color:#69424a transparent}
+.code{color:#c0aca1}
+.code b{
+  color:#f0d9a5;background:#d7b56d12;border-color:#8a694255;
+}
+#loadForm input{background:#100d0f;border-color:#493039}
+#loadForm button{
+  background:linear-gradient(135deg,#a52b40,#681b2c);
+  border-color:#bd5961;color:#fff7ef;
+}
+#screen{
+  border:1px solid #876b48;
+  box-shadow:0 24px 75px #000b,0 0 0 1px #d7b56d18,0 0 55px #8e243815;
+  border-radius:14px;
+}
+#emptyScreen{background:#090708}
+#emptyScreen:after{
+  background:linear-gradient(180deg,#09070808 28%,#090708d9 100%);
+}
+#screenTools button{
+  background:#171113e8;border-color:#d7b56d55;color:#f6eadb;
+}
+#screenTools button:hover{background:#382025}
+#side{
+  background:linear-gradient(180deg,#1b1416 0%,#100d0e 100%);
+  border-color:#493039;box-shadow:-18px 0 50px #0004;
+}
+.chat-head{border-bottom-color:#493039}
+.chat-icon{
+  background:linear-gradient(145deg,#d7b56d,#8e2438);
+  color:#1b1111;box-shadow:0 8px 24px #8e243844;
+}
+.chat-title{color:#f4e7d8}
+.chat-sub{color:#ad9a91}
+.online-pill{background:#163328;color:#8ed5ad;border-color:#315e48}
+#people{border-bottom-color:#493039}
+.person{background:#211719;border-color:#54353b;color:#e2d2c7}
+.person-dot{background:#70c79d;box-shadow:0 0 9px #70c79d88}
+#log{scrollbar-color:#68444a transparent}
+#log::-webkit-scrollbar-thumb{background:#68444a}
+.chat-event{color:#a48e87}
+.message-meta{color:#b7a39a}
+.message-meta strong{color:#f0d9c4}
+.creator-tag{background:#49351e;color:#f1d08a}
+.bubble{
+  background:#261a1d;border-color:#56353b;color:#f6eee8;
+}
+.mine .bubble{
+  background:linear-gradient(140deg,#913047,#641d2e);
+  border-color:#b45b65;
+}
+.message-time{color:#9c8982}
+#typing{color:#d8bd8d}
+.typing-dots i{background:#e4c17c}
+#chatForm{background:#120e10;border-top-color:#493039}
+#chatIn{background:#211719;border-color:#65434a;color:#f6eee8}
+#chatForm button{
+  background:linear-gradient(135deg,#a52b40,#681b2c);
+  border-color:#bd5961;
+}
+.emoji-row{background:#120e10}
+.emoji-btn{background:#211719;border-color:#493039}
+.emoji-btn:hover{background:#382025}
+#roomTools button,#ownerTools button{border-radius:10px}
+#roomNotice{color:#e0c18c}
+@media(max-width:700px){
+  #stage{padding-top:calc(.9rem + 48px)}
+  #side{border-top-color:#493039}
+  #profileBar{border-color:#614047}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+
 </head>
 <body>
 <button type="button" id="socialOpenBtn" hidden aria-label="Abrir área Social" aria-expanded="false" title="Área Social">
