@@ -68,7 +68,7 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false,
   crossOriginResourcePolicy: false
 }));
-app.use(express.json({ limit: '10kb' }));
+app.use(express.json({ limit: '400kb' }));
 const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(48).toString('hex');
 if (!process.env.SESSION_SECRET) console.warn('SESSION_SECRET não definido: usando chave temporária apenas para desenvolvimento.');
 const sessionMiddleware = session({
@@ -159,6 +159,15 @@ async function initializeDatabase() {
   await pool.query("CREATE INDEX IF NOT EXISTS friend_requests_sender_pending_idx ON friend_requests(sender_id, created_at DESC) WHERE status = 'pending'");
 }
 
+function normalizeAvatar(value) {
+  const avatar = String(value || '').trim();
+  if (!avatar) return '';
+  if (avatar.length > 350000) return null;
+  if (/^https:\/\//i.test(avatar) && avatar.length <= 2000) return avatar;
+  if (/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar)) return avatar;
+  return null;
+}
+
 function requireAuth(req, res, next) {
   if (!req.session.userId) return res.status(401).json({ error: 'Entre na sua conta para continuar.' });
   next();
@@ -186,11 +195,11 @@ app.post('/api/register', async (req, res) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     const password = String(req.body.password || '');
     const displayName = String(req.body.displayName || '').trim().slice(0, 30);
-    const avatarUrl = String(req.body.avatarUrl || '').trim().slice(0, 500);
+    const avatarUrl = normalizeAvatar(req.body.avatarUrl);
     if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: 'Digite um e-mail válido.' });
     if (password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) return res.status(400).json({ error: 'A senha precisa ter pelo menos 8 caracteres e no máximo 72 bytes.' });
     if (!displayName) return res.status(400).json({ error: 'Informe seu nome de perfil.' });
-    if (avatarUrl && !/^https:\/\//i.test(avatarUrl)) return res.status(400).json({ error: 'A foto precisa ser um link HTTPS.' });
+    if (avatarUrl === null) return res.status(400).json({ error: 'Escolha uma imagem válida de até 300 KB após a compactação.' });
     const passwordHash = await bcrypt.hash(password, 12);
     const result = await pool.query(
       'INSERT INTO users(email,password_hash,display_name,avatar_url) VALUES($1,$2,$3,$4) RETURNING id,email,display_name,avatar_url',
@@ -239,9 +248,9 @@ app.post('/api/logout', requireAuth, (req, res) => {
 app.patch('/api/profile', requireAuth, async (req, res) => {
   try {
   const displayName = String(req.body.displayName || '').trim().slice(0, 30);
-  const avatarUrl = String(req.body.avatarUrl || '').trim().slice(0, 500);
+  const avatarUrl = normalizeAvatar(req.body.avatarUrl);
   if (!displayName) return res.status(400).json({ error: 'O nome não pode ficar vazio.' });
-  if (avatarUrl && !/^https:\/\//i.test(avatarUrl)) return res.status(400).json({ error: 'A foto precisa ser um link HTTPS.' });
+  if (avatarUrl === null) return res.status(400).json({ error: 'Escolha uma imagem válida de até 300 KB após a compactação.' });
   const result = await pool.query('UPDATE users SET display_name=$1, avatar_url=$2 WHERE id=$3 RETURNING id,email,display_name,avatar_url', [displayName, avatarUrl, req.session.userId]);
   req.session.user = result.rows[0]; res.json({ user: result.rows[0] });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Não foi possível atualizar seu perfil.' }); }
