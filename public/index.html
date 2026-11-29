@@ -611,7 +611,6 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
       <div id="emptyScreen" aria-label="Watch Party pronto para receber um vídeo"><img src="/watch-party-cover.webp" alt="Watch Party: sua sessão está pronta. Adicione um vídeo para começar a assistir com seus amigos."></div>
       <div id="ytWrap"><div id="player"></div></div>
       <video id="vid" playsinline hidden></video>
-      <iframe id="externalFrame" title="Vídeo externo" allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe>
       <div id="floatingChat" aria-live="polite" aria-label="Comentários ao vivo sobre o vídeo"></div>
       <div id="screenTools">
         <div id="reactionBar" aria-label="Enviar reação ao vídeo"><button type="button" data-reaction="❤️">❤️</button><button type="button" data-reaction="😂">😂</button><button type="button" data-reaction="😱">😱</button><button type="button" data-reaction="🔥">🔥</button><button type="button" data-reaction="🍿">🍿</button></div><button type="button" id="toggleFloating" aria-pressed="true" title="Ativar ou desativar comentários na tela">💬 Comentários</button>
@@ -704,11 +703,9 @@ function loadSrc(src, t) {
     vid.addEventListener('loadedmetadata', () => { vid.currentTime = t; }, { once: true });
     return;
   }
-  kind = 'embed';
+  kind = null;
   vid.hidden = true;
-  $('externalFrame').hidden = false;
-  $('externalFrame').src = v;
-  logSystem('Fonte externa identificada. A reprodução abriu no player do próprio serviço; a sincronização dos controles pode variar conforme a plataforma.');
+  logSystem('Fonte não compatível. Use YouTube ou um link direto MP4, WebM, OGG ou M3U8.');
 }
 
 function apply(s) {
@@ -725,8 +722,6 @@ function apply(s) {
     vid.removeAttribute('src');
     vid.load();
     $('ytWrap').hidden = true;
-    $('externalFrame').hidden = true;
-    $('externalFrame').removeAttribute('src');
     vid.hidden = true;
     return;
   }
