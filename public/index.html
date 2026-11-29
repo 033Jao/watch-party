@@ -205,6 +205,21 @@ button{border-radius:13px;box-shadow:0 5px 16px #0002}button.secondary{backgroun
 }
 @media(max-width:380px){#profileBar{grid-template-columns:36px minmax(0,1fr) auto auto;gap:.35rem}#profileAvatar{width:36px;height:36px}#profileBar button{padding:.5rem .55rem;font-size:.72rem}}
 
+/* Tela inicial simplificada: ações principais e painéis expansíveis */
+#lobby{width:min(100% - 32px,560px);gap:1rem}
+.lobby-main-actions{display:grid;gap:.85rem}
+.lobby-main-actions button{min-height:76px;border-radius:20px;font-size:1.18rem;font-weight:850;letter-spacing:-.02em}
+#createPanelToggle{background:linear-gradient(135deg,#9b82ff,#7056e8);border-color:#a18cff;color:#fff}
+#joinPanelToggle{background:linear-gradient(135deg,#ff4b5c,#c91f3d);border-color:#ff7180;color:#fff;box-shadow:0 9px 28px #e52d4d38}
+#joinPanelToggle:active,#createPanelToggle:active{transform:scale(.98)}
+#createRoomSection,#joinRoomSection{margin-top:.15rem}
+#createRoomSection[hidden],#joinRoomSection[hidden]{display:none}
+#joinRoomSection{padding:1rem;background:linear-gradient(145deg,#211522,#151322);border:1px solid #713044;border-radius:18px}
+#joinRoomSection .join-room-fields{grid-template-columns:1fr}
+#joinRoomSection .join-room-fields button{background:linear-gradient(135deg,#ff4b5c,#c91f3d);border-color:#ff7180}
+#lobbyMessage{min-height:1.2rem}
+@media(max-width:600px){#lobby{padding:1rem 0}.lobby-main-actions button{min-height:72px}}
+
 /* Entrada em sala: bloco compacto e alinhado */
 #lobby{gap:.8rem;padding:clamp(1.25rem,4vh,3rem) 0}
 #joinRoomSection{display:grid;gap:.7rem;padding:1rem;background:linear-gradient(145deg,#171629,#101322);border:1px solid #303653;border-radius:18px}
@@ -409,26 +424,28 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
 </section>
 
 <form id="lobby" style="display:none">
-  <h1>Assistir junto, no mesmo segundo.</h1>
-  <p class="hint">Crie uma sala e mande o código para os amigos. Play, pausa e pulos ficam sincronizados.</p>
+  <div class="lobby-main-actions">
+    <button type="button" id="createPanelToggle">✨ Criar sala</button>
+    <button type="button" id="joinPanelToggle">🔴 Entrar em uma sala</button>
+  </div>
 
-  <div class="lobby-options">
-    <strong>✨ Criar uma sala nova</strong>
+  <section id="createRoomSection" class="lobby-options" hidden>
+    <strong>✨ Configurar nova sala</strong>
     <div class="lobby-row"><input id="privateRoom" type="checkbox"><label for="privateRoom">Sala privada protegida por senha</label></div>
     <input id="newRoomPassword" type="password" placeholder="Senha da sala (mínimo 4 caracteres)" minlength="4" autocomplete="new-password" style="display:none">
     <label class="small-label" for="maxMembers">Máximo de participantes</label>
     <select id="maxMembers" style="width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:.78rem"><option value="5">5 pessoas</option><option value="10" selected>10 pessoas</option><option value="15">15 pessoas</option><option value="20">20 pessoas</option><option value="30">30 pessoas</option></select>
-    <button type="button" id="createRoomBtn">Criar sala</button>
-  </div>
-  <section id="joinRoomSection" aria-label="Entrar em uma sala">
-    <div class="join-room-heading"><span></span><strong>Ou entre em uma sala</strong><span></span></div>
+    <button type="button" id="createRoomBtn">Criar sala agora</button>
+  </section>
+
+  <section id="joinRoomSection" aria-label="Entrar em uma sala" hidden>
     <div class="join-room-fields">
       <input id="roomIn" placeholder="Código da sala" maxlength="8" autocomplete="off">
       <input id="joinPassword" type="password" placeholder="Senha (se a sala for privada)" autocomplete="off">
       <button type="submit">Entrar na sala</button>
     </div>
-    <div id="lobbyMessage" role="status"></div>
   </section>
+  <div id="lobbyMessage" role="status"></div>
 </form>
 
 <div id="socialDrawer" hidden>
@@ -1011,6 +1028,17 @@ function connectToRoom(room, password = '', invite = '') {
 $('roomLimitSelect').addEventListener('change',()=>{const value=Number($('roomLimitSelect').value);if(isRoomOwner)socket.emit('room:update-limit',value);});
 $('closeRoomBtn').addEventListener('click',()=>{if(isRoomOwner&&confirm('Encerrar a sala para todos os participantes?'))socket.emit('room:close');});
 $('privateRoom').addEventListener('change', () => { $('newRoomPassword').style.display = $('privateRoom').checked ? 'block' : 'none'; });
+$('createPanelToggle').addEventListener('click', () => {
+  $('createRoomSection').hidden = !$('createRoomSection').hidden;
+  $('joinRoomSection').hidden = true;
+  $('lobbyMessage').textContent = '';
+});
+$('joinPanelToggle').addEventListener('click', () => {
+  $('joinRoomSection').hidden = !$('joinRoomSection').hidden;
+  $('createRoomSection').hidden = true;
+  $('lobbyMessage').textContent = '';
+  if (!$('joinRoomSection').hidden) $('roomIn').focus();
+});
 $('createRoomBtn').onclick = async () => {
   const isPrivate = $('privateRoom').checked;
   try {
