@@ -127,6 +127,25 @@ button{border-radius:13px;box-shadow:0 5px 16px #0002}button.secondary{backgroun
 @media(max-width:650px){.community-hub{width:calc(100% - 1rem);padding:.75rem;margin:.8rem auto 1rem;border-radius:17px}.hub-grid{grid-template-columns:1fr;gap:.65rem}.hub-card{padding:.8rem}.hub-form{grid-template-columns:minmax(0,1fr) auto}.hub-item{align-items:flex-start}.hub-actions{justify-content:flex-end}.hub-heading{gap:.25rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
+
+/* Área Social em painel lateral */
+#socialOpenBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:14px;z-index:950;display:flex;align-items:center;gap:.55rem;padding:.68rem .9rem;border:1px solid #6555a8;border-radius:14px;background:linear-gradient(135deg,#8d76f5,#5d49c8);color:#fff;box-shadow:0 9px 28px #0006;font-size:.86rem;font-weight:800}
+#socialOpenBtn[hidden]{display:none}
+#socialOpenBtn span:first-child{font-size:1.2rem;line-height:1}
+#socialDrawer{position:fixed;inset:0;z-index:1000}
+#socialDrawer[hidden]{display:none}
+#socialBackdrop{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:0;background:#050713b8;backdrop-filter:blur(5px);box-shadow:none}
+#socialPanel{position:absolute;inset:0 auto 0 0;width:min(540px,94vw);overflow:auto;padding:1rem;background:linear-gradient(160deg,#151a30,#0c1120);border-right:1px solid #394363;box-shadow:20px 0 70px #0008;animation:socialSlideIn .22s ease-out}
+.social-panel-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.2rem .1rem 1rem;margin-bottom:.8rem;border-bottom:1px solid #303957}
+.social-panel-head strong{display:block;font-size:1.25rem;letter-spacing:-.03em}
+.social-panel-head span{display:block;margin-top:.2rem;color:#929bb8;font-size:.8rem}
+#closeSocialBtn{width:40px;height:40px;padding:0;border-radius:12px;background:#202943;border:1px solid #394564;color:#e8eaff;box-shadow:none}
+#socialPanel .community-hub{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+#socialPanel .hub-heading{align-items:flex-start;flex-direction:column;gap:.25rem}
+#socialPanel .hub-grid{grid-template-columns:1fr}
+@keyframes socialSlideIn{from{opacity:.7;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:520px){#socialOpenBtn{top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;padding:.62rem .8rem}#socialPanel{width:min(94vw,460px);padding:.8rem}}
+@media(prefers-reduced-motion:reduce){#socialPanel{animation:none}}
 </style>
 
 <!-- Redesign visual Watch Party: camada de estilos sem alterar a lógica do app. -->
@@ -275,6 +294,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
 
 </head>
 <body>
+<button type="button" id="socialOpenBtn" hidden aria-label="Abrir área Social" aria-expanded="false" title="Área Social">
+  <span aria-hidden="true">♧</span><span>Social</span>
+</button>
 <section id="authView">
   <div class="auth-card">
     <h1>Watch Party</h1>
@@ -317,6 +339,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
   <div id="lobbyMessage" role="status"></div>
 </form>
 
+<div id="socialDrawer" hidden>
+  <button type="button" id="socialBackdrop" aria-label="Fechar área Social"></button>
+  <aside id="socialPanel" aria-label="Área Social">
+    <div class="social-panel-head"><div><strong>Área Social</strong><span>Amigos e notificações</span></div><button type="button" id="closeSocialBtn" aria-label="Fechar área Social">✕</button></div>
 <section id="communityHub" class="community-hub" hidden>
   <div class="hub-heading"><strong>Comunidade</strong><span>Adicione amigos e convide para esta sessão</span></div>
   <div class="hub-grid">
@@ -332,6 +358,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
     </section>
   </div>
 </section>
+  </aside>
+</div>
 
 <main id="app">
   <section id="stage">
@@ -646,6 +674,25 @@ socket.on('room:kicked', () => {
   $('lobbyMessage').textContent = 'Você foi removido desta sala pelo criador.';
 });
 
+function openSocialDrawer() {
+  $('socialDrawer').hidden = false;
+  $('socialOpenBtn').setAttribute('aria-expanded', 'true');
+  $('closeSocialBtn').focus();
+}
+function closeSocialDrawer() {
+  $('socialDrawer').hidden = true;
+  $('socialOpenBtn').setAttribute('aria-expanded', 'false');
+}
+$('socialOpenBtn').addEventListener('click', openSocialDrawer);
+$('closeSocialBtn').addEventListener('click', closeSocialDrawer);
+$('socialBackdrop').addEventListener('click', closeSocialDrawer);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !$('socialDrawer').hidden) {
+    closeSocialDrawer();
+    $('socialOpenBtn').focus();
+  }
+});
+
 function setAuthMessage(message, isError = true) {
   $('authMessage').textContent = message;
   $('authMessage').style.color = isError ? '#ffbd89' : '#8be0b7';
@@ -686,7 +733,7 @@ async function loadHistory() {
 }
 function enterAccount(user) {
   renderProfile(user);
-  $('authView').style.display = 'none'; $('lobby').style.display = 'grid'; $('communityHub').hidden = false;
+  $('authView').style.display = 'none'; $('lobby').style.display = 'grid'; $('communityHub').hidden = false; $('socialOpenBtn').hidden = false; closeSocialDrawer();
   loadHistory();
   loadFriends().catch(()=>{}); loadNotifications().catch(()=>{});
   if (!socket.connected) socket.connect();
@@ -821,7 +868,7 @@ $('saveProfileBtn').onclick = async () => {
 $('logoutBtn').onclick = async () => {
   try { await api('/api/logout', { method: 'POST', body: '{}' }); } catch {}
   activeRoomCode = ''; activeJoinPassword = ''; activeInviteToken = ''; roomJoined = false;
-  socket.disconnect(); $('app').style.display = 'none'; $('lobby').style.display = 'none'; $('lobby').after($('communityHub')); $('communityHub').hidden = true; $('authView').style.display = 'grid';
+  socket.disconnect(); $('app').style.display = 'none'; $('lobby').style.display = 'none'; closeSocialDrawer(); $('socialOpenBtn').hidden = true; $('communityHub').hidden = true; $('authView').style.display = 'grid';
   $('loginPassword').value = ''; showAuthTab(false);
 };
 socket.on('connect_error', err => {
@@ -838,7 +885,6 @@ function connectToRoom(room, password = '', invite = '') {
   activeJoinPassword = password; activeInviteToken = invite; roomJoined = false;
   if (socket.connected) emitRoomJoin(); else socket.connect();
   $('roomCode').textContent = room;
-  $('stage').append($('communityHub'));
   loadFriends().catch(()=>{});
   $('lobby').style.display = 'none'; $('app').style.display = 'grid';
 }
