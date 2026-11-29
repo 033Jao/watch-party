@@ -466,8 +466,8 @@ const P = {
 };
 
 function onYouTubeIframeAPIReady() {
-  yt = new YT.Player('player', { playerVars: { playsinline: 1, rel: 0 },
-    events: { onReady: () => { ytReady = true; if (state) apply(state); },
+  yt = new YT.Player('player', { playerVars: { playsinline: 1, rel: 0, origin: location.origin },
+    events: { onReady: () => { ytReady = true; const frame = $('player').tagName === 'IFRAME' ? $('player') : $('player').querySelector('iframe'); if (frame) frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin'); if (state) apply(state); },
               onStateChange: e => { if (e.data === YT.PlayerState.PLAYING) localChange(true);
                                     if (e.data === YT.PlayerState.PAUSED) localChange(false); } } });
 }
