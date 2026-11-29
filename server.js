@@ -308,7 +308,7 @@ app.get('/api/friends', requireAuth, async (req,res) => {
       pool.query(`SELECT f.id AS request_id,u.id AS user_id,u.display_name,u.avatar_url FROM friend_requests f JOIN users u ON u.id=f.sender_id WHERE f.receiver_id=$1 AND f.status='pending' ORDER BY f.created_at DESC`,[id]),
       pool.query(`SELECT f.id AS request_id,u.id AS user_id,u.display_name FROM friend_requests f JOIN users u ON u.id=f.receiver_id WHERE f.sender_id=$1 AND f.status='pending' ORDER BY f.created_at DESC`,[id])
     ]);
-    res.json({friends:friends.rows,incoming:incoming.rows,outgoing:outgoing.rows});
+    res.json({friends:friends.rows.map(friend=>({...friend,isOnline:(onlineUsers.get(String(friend.id))||0)>0})),incoming:incoming.rows,outgoing:outgoing.rows});
   } catch(err) { console.error(err); res.status(500).json({error:'Não foi possível carregar amigos.'}); }
 });
 app.post('/api/friends/request', requireAuth, async (req,res) => {
@@ -432,6 +432,13 @@ app.post('/api/rooms', requireAuth, async (req, res) => {
 
 
 const rooms = Object.create(null);
+const onlineUsers = new Map();
+async function publishFriendPresence(userId, isOnline) {
+  try {
+    const result = await pool.query("SELECT CASE WHEN sender_id=$1 THEN receiver_id ELSE sender_id END AS friend_id FROM friend_requests WHERE status='accepted' AND (sender_id=$1 OR receiver_id=$1)",[userId]);
+    for (const row of result.rows) io.to(`user:${row.friend_id}`).emit('friend:presence',{userId:String(userId),isOnline});
+  } catch (err) { console.error('Falha ao atualizar presença de amigos:',err); }
+}
 const MAX_ROOMS = 500;
 const MAX_ROOM_MEMBERS = 30;
 function allowSocketEvent(socket, event, limit, windowMs) {
@@ -483,6 +490,9 @@ io.use((socket, next) => {
 });
 
 io.on('connection', socket => {
+  const connectedUserId=String(socket.user.id);
+  onlineUsers.set(connectedUserId,(onlineUsers.get(connectedUserId)||0)+1);
+  if(onlineUsers.get(connectedUserId)===1) publishFriendPresence(connectedUserId,true);
   socket.join(`user:${socket.user.id}`);
   let roomId = null;
   let historyId = null;
@@ -544,6 +554,28 @@ io.on('connection', socket => {
     } catch (err) { joiningRoom = false; console.error('Falha ao entrar na sala:', err); socket.emit('system', 'Não foi possível entrar na sala.'); }
   });
 
+  socket.on('room:transfer-leader', async targetSocketId => {
+    if(!roomId||!rooms[roomId]||String(socket.user.id)!==rooms[roomId].ownerUserId||!allowSocketEvent(socket,'room:transfer-leader',5,10000)) return;
+    if(typeof targetSocketId!=='string'||targetSocketId===socket.id) return;
+    const targets=await io.in(targetSocketId).fetchSockets();
+    const target=targets.find(client=>client.rooms.has(roomId));
+    if(!target) return socket.emit('system','Esse participante não está mais na sala.');
+    const r=rooms[roomId]; r.leaderId=targetSocketId;
+    const active=await io.in(roomId).fetchSockets();
+    active.forEach(client=>client.emit('role',roleFor(client.id,r.members.get(client.id),r.leaderId)));
+    io.to(roomId).emit('system',`${r.members.get(targetSocketId)?.name||'Um participante'} recebeu a liderança da sala.`);
+  });
+
+  socket.on('room:close', async () => {
+    if(!roomId||!rooms[roomId]||String(socket.user.id)!==rooms[roomId].ownerUserId||!allowSocketEvent(socket,'room:close',2,30000)) return;
+    const closingCode=roomId;
+    await pool.query('DELETE FROM rooms WHERE code=$1 AND owner_id=$2',[closingCode,socket.user.id]);
+    io.to(closingCode).emit('room:closed');
+    const active=await io.in(closingCode).fetchSockets();
+    active.forEach(client=>client.disconnect(true));
+    delete rooms[closingCode];
+  });
+
   socket.on('room:kick', async targetSocketId => {
     if (!roomId || !rooms[roomId] || String(socket.user.id) !== rooms[roomId].ownerUserId || !allowSocketEvent(socket, 'room:kick', 10, 10000)) return;
     if (typeof targetSocketId !== 'string' || targetSocketId === socket.id) return;
@@ -556,6 +588,13 @@ io.on('connection', socket => {
     r.members.delete(targetSocketId); r.typing.delete(targetSocketId);
     client.disconnect(true);
     publishPresence(roomId); publishTyping(roomId);
+  });
+
+  socket.on('reaction', emoji => {
+    if(!roomId||!rooms[roomId]||!allowSocketEvent(socket,'reaction',6,5000)) return;
+    const allowed=new Set(['❤️','😂','😱','🔥','👏','🍿','😍','😭']);
+    if(typeof emoji!=='string'||!allowed.has(emoji)) return;
+    io.to(roomId).emit('reaction',{emoji,name});
   });
 
   socket.on('action', payload => {
@@ -610,11 +649,11 @@ io.on('connection', socket => {
 
   socket.on('profile:update', async () => {
     try {
-      const result = await pool.query('SELECT display_name FROM users WHERE id=$1', [socket.user.id]);
+      const result = await pool.query('SELECT display_name,avatar_url FROM users WHERE id=$1', [socket.user.id]);
       if (!result.rows[0]) return;
       name = result.rows[0].display_name;
       if (roomId && rooms[roomId]) {
-        rooms[roomId].members.set(socket.id, { name, userId: String(socket.user.id), isOwner: String(socket.user.id) === rooms[roomId].ownerUserId });
+        rooms[roomId].members.set(socket.id, { name, userId: String(socket.user.id), isOwner: String(socket.user.id) === rooms[roomId].ownerUserId, avatarUrl: result.rows[0].avatar_url ? `/api/avatar/${socket.user.id}` : '' });
         publishPresence(roomId);
       }
     } catch (err) { console.error('Falha ao atualizar nome da sessão:', err); }
@@ -651,6 +690,10 @@ io.on('connection', socket => {
   });
 
   socket.on('disconnect', async () => {
+    const userKey=String(socket.user.id);
+    const remainingConnections=Math.max(0,(onlineUsers.get(userKey)||1)-1);
+    if(remainingConnections) onlineUsers.set(userKey,remainingConnections);
+    else { onlineUsers.delete(userKey); publishFriendPresence(userKey,false); }
     if (!roomId) return;
     if (historyId) pool.query('UPDATE watch_history SET left_at=NOW() WHERE id=$1', [historyId]).catch(console.error);
     const id = roomId;
