@@ -602,6 +602,7 @@ setInterval(() => {
   if (!state || !state.videoId || applying || current !== state.videoId || !roomJoined) return;
   const drift=Math.abs(P.time()-expected(state));
   if(isLeader){if(drift>2) send('seek',P.time());return;}
+  if(kind==='yt'&&!ytReady) return;
   if(drift>2.25){P.seek(expected(state));if(state.playing)P.play();else P.pause();}
 }, 2000);
 
