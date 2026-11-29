@@ -153,6 +153,16 @@ button{border-radius:13px;box-shadow:0 5px 16px #0002}button.secondary{backgroun
 #socialPanel .hub-grid{grid-template-columns:1fr}
 @keyframes socialSlideIn{from{opacity:.7;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
 @media(max-width:520px){#socialOpenBtn{top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;padding:.62rem .8rem}#socialPanel{width:min(94vw,460px);padding:.8rem}}
+@media(min-width:701px){
+  #app{display:none;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100svh;min-height:650px;max-height:100svh}
+  #stage{display:flex;flex-direction:column;min-width:0;overflow:auto}
+  #side{width:100%;height:min(42vh,390px);min-height:300px;flex:none;border-left:0;border-top:1px solid #293451;border-radius:18px 18px 0 0}
+}
+@media(max-width:700px){
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;height:auto;min-height:100svh;max-height:none}
+  #stage{display:flex;flex-direction:column;min-width:0;overflow:visible}
+  #side{width:100%;height:55vh;min-height:340px;max-height:480px;flex:none;margin-top:.15rem;border-left:0;border-top:1px solid #293451;border-radius:18px 18px 0 0}
+}
 @media(prefers-reduced-motion:reduce){#socialPanel{animation:none}}
 </style>
 
@@ -404,7 +414,6 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
         <button type="button" id="fullscreenBtn" title="Abrir vídeo em tela cheia">⛶ Tela cheia</button>
       </div>
     </div>
-  </section>
   <aside id="side">
     <header class="chat-head">
       <div class="chat-brand">
@@ -429,6 +438,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
       <button aria-label="Enviar mensagem" title="Enviar">➤</button>
     </form>
   </aside>
+  </section>
 </main>
 
 <script src="/socket.io/socket.io.js"></script>
