@@ -554,6 +554,18 @@ io.on('connection', socket => {
     } catch (err) { joiningRoom = false; console.error('Falha ao entrar na sala:', err); socket.emit('system', 'Não foi possível entrar na sala.'); }
   });
 
+  socket.on('room:update-limit', async value => {
+    if(!roomId||!rooms[roomId]||String(socket.user.id)!==rooms[roomId].ownerUserId||!allowSocketEvent(socket,'room:update-limit',4,10000)) return;
+    const nextLimit=Number(value), r=rooms[roomId];
+    if(!Number.isInteger(nextLimit)||nextLimit<2||nextLimit>MAX_ROOM_MEMBERS) return socket.emit('system','O limite precisa ficar entre 2 e 30 pessoas.');
+    if(nextLimit<r.members.size) return socket.emit('system','O limite não pode ser menor que o número de pessoas conectadas.');
+    const result=await pool.query('UPDATE rooms SET max_members=$1 WHERE code=$2 AND owner_id=$3 RETURNING max_members',[nextLimit,roomId,socket.user.id]);
+    if(!result.rowCount) return;
+    r.maxMembers=nextLimit;
+    io.to(roomId).emit('room:details',{code:roomId,isPrivate:r.isPrivate,maxMembers:nextLimit,isOwner:true});
+    io.to(roomId).emit('system',`O dono alterou o limite da sala para ${nextLimit} participantes.`);
+  });
+
   socket.on('room:transfer-leader', async targetSocketId => {
     if(!roomId||!rooms[roomId]||String(socket.user.id)!==rooms[roomId].ownerUserId||!allowSocketEvent(socket,'room:transfer-leader',5,10000)) return;
     if(typeof targetSocketId!=='string'||targetSocketId===socket.id) return;
