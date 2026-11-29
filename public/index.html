@@ -665,7 +665,7 @@ const parseSrc = input => {
   const yt = ytId(input);
   if (yt) return 'yt:' + yt;
   let u;
-  try { u = new URL(input); } catch { return null; }
+  const normalizedInput = /^https?:\\/\\//i.test(input) ? input : 'https://' + input;\n  try { u = new URL(normalizedInput); } catch { return null; }
   if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) return null;
   const host = u.hostname.toLowerCase().replace(/^www\./, '');
   const path = u.pathname;
@@ -683,7 +683,7 @@ const parseSrc = input => {
     if (video) embed = 'https://player.twitch.tv/?video=' + video + '&parent=' + parent;
     else if (channel && !['directory','downloads','jobs','p','settings','wallet'].includes(channel.toLowerCase()))
       embed = 'https://player.twitch.tv/?channel=' + encodeURIComponent(channel) + '&parent=' + parent + '&muted=false';
-  } else if (host === 'facebook.com' || host === 'fb.watch') {
+  } else if (host === 'facebook.com' || host === 'm.facebook.com' || host === 'fb.watch') {
     embed = 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(u.href) + '&show_text=false';
   } else if (host === 'tiktok.com') {
     const id = path.match(/\/video\/(\d+)/)?.[1];
