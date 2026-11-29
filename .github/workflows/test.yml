@@ -26,11 +26,12 @@ jobs:
           const fs = require('node:fs');
           const vm = require('node:vm');
           const html = fs.readFileSync('public/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
-            .map(match => match[1]).filter(source => source.trim());
+          const scripts = html.split('<script').slice(1)
+            .map(part => part.slice(part.indexOf('>') + 1, part.indexOf('</script>')))
+            .filter(source => source.trim());
           if (!scripts.length) throw new Error('Nenhum script inline encontrado.');
-          scripts.forEach((source, index) => new vm.Script(source, { filename: `inline-script-${index + 1}.js` }));
-          console.log(`Sintaxe válida em ${scripts.length} scripts inline.`);
+          scripts.forEach((source, index) => new vm.Script(source, { filename: 'inline-script-' + (index + 1) + '.js' }));
+          console.log('Sintaxe válida em ' + scripts.length + ' scripts inline.');
           NODE
       - name: Run tests
         run: npm test
