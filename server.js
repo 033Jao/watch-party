@@ -559,34 +559,41 @@ io.on('connection', socket => {
     const nextLimit=Number(value), r=rooms[roomId];
     if(!Number.isInteger(nextLimit)||nextLimit<2||nextLimit>MAX_ROOM_MEMBERS) return socket.emit('system','O limite precisa ficar entre 2 e 30 pessoas.');
     if(nextLimit<r.members.size) return socket.emit('system','O limite não pode ser menor que o número de pessoas conectadas.');
-    const result=await pool.query('UPDATE rooms SET max_members=$1 WHERE code=$2 AND owner_id=$3 RETURNING max_members',[nextLimit,roomId,socket.user.id]);
-    if(!result.rowCount) return;
-    r.maxMembers=nextLimit;
-    const participants=await io.in(roomId).fetchSockets();
-    participants.forEach(client=>client.emit('room:details',{code:roomId,isPrivate:r.isPrivate,maxMembers:nextLimit,isOwner:String(client.user.id)===r.ownerUserId}));
-    io.to(roomId).emit('system',`O dono alterou o limite da sala para ${nextLimit} participantes.`);
+    try {
+      const result=await pool.query('UPDATE rooms SET max_members=$1 WHERE code=$2 AND owner_id=$3 RETURNING max_members',[nextLimit,roomId,socket.user.id]);
+      if(!result.rowCount) return;
+      r.maxMembers=nextLimit;
+      const participants=await io.in(roomId).fetchSockets();
+      participants.forEach(client=>client.emit('room:details',{code:roomId,isPrivate:r.isPrivate,maxMembers:nextLimit,isOwner:String(client.user.id)===r.ownerUserId}));
+      io.to(roomId).emit('system',`O dono alterou o limite da sala para ${nextLimit} participantes.`);
+    } catch(err) { console.error('Falha ao alterar limite da sala:',err); socket.emit('system','Não foi possível alterar o limite da sala.'); }
   });
 
   socket.on('room:transfer-leader', async targetSocketId => {
     if(!roomId||!rooms[roomId]||String(socket.user.id)!==rooms[roomId].ownerUserId||!allowSocketEvent(socket,'room:transfer-leader',5,10000)) return;
     if(typeof targetSocketId!=='string'||targetSocketId===socket.id) return;
-    const targets=await io.in(targetSocketId).fetchSockets();
-    const target=targets.find(client=>client.rooms.has(roomId));
-    if(!target) return socket.emit('system','Esse participante não está mais na sala.');
-    const r=rooms[roomId]; r.leaderId=targetSocketId;
-    const active=await io.in(roomId).fetchSockets();
-    active.forEach(client=>client.emit('role',roleFor(client.id,r.members.get(client.id),r.leaderId)));
-    io.to(roomId).emit('system',`${r.members.get(targetSocketId)?.name||'Um participante'} recebeu a liderança da sala.`);
+    try {
+      const targets=await io.in(targetSocketId).fetchSockets();
+      const target=targets.find(client=>client.rooms.has(roomId));
+      if(!target) return socket.emit('system','Esse participante não está mais na sala.');
+      const r=rooms[roomId]; r.leaderId=targetSocketId;
+      const active=await io.in(roomId).fetchSockets();
+      active.forEach(client=>client.emit('role',roleFor(client.id,r.members.get(client.id),r.leaderId)));
+      io.to(roomId).emit('system',`${r.members.get(targetSocketId)?.name||'Um participante'} recebeu a liderança da sala.`);
+    } catch(err) { console.error('Falha ao transferir liderança:',err); socket.emit('system','Não foi possível transferir a liderança.'); }
   });
 
   socket.on('room:close', async () => {
     if(!roomId||!rooms[roomId]||String(socket.user.id)!==rooms[roomId].ownerUserId||!allowSocketEvent(socket,'room:close',2,30000)) return;
     const closingCode=roomId;
-    await pool.query('DELETE FROM rooms WHERE code=$1 AND owner_id=$2',[closingCode,socket.user.id]);
-    io.to(closingCode).emit('room:closed');
-    const active=await io.in(closingCode).fetchSockets();
-    active.forEach(client=>client.disconnect(true));
-    delete rooms[closingCode];
+    try {
+      const result=await pool.query('DELETE FROM rooms WHERE code=$1 AND owner_id=$2',[closingCode,socket.user.id]);
+      if(!result.rowCount) return socket.emit('system','Não foi possível encerrar esta sala.');
+      io.to(closingCode).emit('room:closed');
+      const active=await io.in(closingCode).fetchSockets();
+      delete rooms[closingCode];
+      active.forEach(client=>client.disconnect(true));
+    } catch(err) { console.error('Falha ao encerrar sala:',err); socket.emit('system','Não foi possível encerrar a sala. Tente novamente.'); }
   });
 
   socket.on('room:kick', async targetSocketId => {
