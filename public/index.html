@@ -6,6 +6,12 @@
 <title>Watch Party — assista junto</title>
 <meta name="theme-color" content="#090b16">
 <meta name="description" content="Crie uma sala, convide seus amigos e assistam juntos em sincronia.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Watch Party">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <style>
@@ -1232,6 +1238,15 @@ document.querySelectorAll('[data-emoji]').forEach(btn => {
     socket.emit('typing', true);
   });
 });
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/service-worker.js').catch(error => {
+      console.warn('Não foi possível preparar o modo aplicativo:', error);
+    });
+  });
+}
 </script>
 </body>
 </html>

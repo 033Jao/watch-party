@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Watch Party",
+  "short_name": "Watch Party",
+  "description": "Assista junto com seus amigos, de onde estiver.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c0b16",
+  "theme_color": "#0c0b16",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
