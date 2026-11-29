@@ -110,8 +110,8 @@ h1{font-size:clamp(2.5rem,9vw,3.2rem);font-weight:800;line-height:.96;margin:0 0
 #profileAvatar{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#49365e}
 #profileInfo{flex:1;min-width:0;color:var(--muted);font-size:.8rem}
 #profileInfo strong{display:block;color:var(--text);font-size:.95rem}
-#historyPanel{padding:.7rem 1rem;border-bottom:1px solid var(--line);max-height:145px;overflow:auto;color:var(--muted);font-size:.78rem}
-.history-item{display:flex;justify-content:space-between;gap:.5rem;padding:.25rem 0}
+
+
 #profileEditor{display:none;padding:.7rem 1rem;background:#2b213d;gap:.5rem}
 #profileEditor.open{display:grid}
 .avatar-preview{width:88px;height:88px;border-radius:50%;object-fit:cover;border:2px solid #8f7aff;background:#11182b}
@@ -131,7 +131,7 @@ button{border-radius:13px;box-shadow:0 5px 16px #0002}button.secondary{backgroun
 .community-hub{width:min(1100px,94vw);margin:1.2rem auto 1.5rem;padding:1rem;background:linear-gradient(145deg,#1a1729ed,#12111fed);border:1px solid #3b3156;border-radius:22px;box-shadow:0 20px 60px #0004}
 .hub-heading{padding:.15rem .2rem .8rem;border-bottom:1px solid var(--line)}.hub-heading strong{font-size:1.1rem;letter-spacing:-.02em}.hub-heading span{color:var(--muted)}
 .hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem;margin-top:.85rem}.hub-card{background:linear-gradient(150deg,#211d34,#181626);border:1px solid #39314f;border-radius:17px;padding:1rem;box-shadow:inset 0 1px #ffffff08}.hub-card h3{font-size:1rem;letter-spacing:-.01em;margin:0 0 .8rem}.hub-form{gap:.5rem}.hub-form input{background:#11101c;border-color:#39324d}.hub-form button{white-space:nowrap}.hub-list{gap:.5rem}.hub-item{background:#12111e;border:1px solid #302a43;border-radius:12px;padding:.6rem .7rem}.hub-item span{line-height:1.4}.hub-actions button{font-size:.7rem!important;padding:.42rem .58rem!important;border-radius:9px}.hub-count{background:#49316e;color:#e6d3ff;border-radius:99px;padding:.15rem .45rem}
-#profileBar{background:#151323;border-bottom-color:#342c49}#historyPanel{background:#141221}#roomTools{padding:.2rem 0}#roomNotice{padding:.25rem 0;color:#d3b8ff}
+#profileBar{background:#151323;border-bottom-color:#342c49}#roomTools{padding:.2rem 0}#roomNotice{padding:.25rem 0;color:#d3b8ff}
 @media(max-width:650px){.community-hub{width:calc(100% - 1rem);padding:.75rem;margin:.8rem auto 1rem;border-radius:17px}.hub-grid{grid-template-columns:1fr;gap:.65rem}.hub-card{padding:.8rem}.hub-form{grid-template-columns:minmax(0,1fr) auto}.hub-item{align-items:flex-start}.hub-actions{justify-content:flex-end}.hub-heading{gap:.25rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
@@ -229,11 +229,11 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
 #profileEditor .bar{flex-direction:row}
 #profileEditor .bar button{flex:1}
 #profileEditor .bar button:last-child{background:#202943;border-color:#394564;color:#d3d8e8;box-shadow:none}
-#historyPanel{padding:.8rem 1rem;background:#11182b;border:1px solid #283451;border-radius:16px;max-height:150px;color:#aab3cd;font-size:.8rem}
-#historyPanel>strong{display:block;color:#f0efff;font-size:.82rem;letter-spacing:.02em;margin-bottom:.45rem}
-.history-item{padding:.45rem 0;border-top:1px solid #ffffff0d}
-.history-item strong{color:#c7bcff}
-.history-item span{font-size:.72rem;color:#7f8aa9}
+
+
+
+
+
 .code{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;color:#9da8c5;font-size:.82rem;padding:.1rem .2rem}
 .code b{display:inline-flex;align-items:center;color:#c8bcff;background:#8c73ff19;border:1px solid #725ce955;border-radius:9px;padding:.35rem .65rem;font-size:1.05rem;letter-spacing:.14em}
 #loadForm{gap:.6rem}
@@ -286,7 +286,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
   #profileInfo{flex:1}
   #profileInfo strong{font-size:.88rem}
   #editProfileBtn,#logoutBtn{padding:.52rem .65rem;font-size:.73rem}
-  #historyPanel{max-height:125px}
+  
   #loadForm{flex-direction:column}
   #loadForm button{width:100%;min-height:46px}
   #screen{border-radius:15px}
@@ -360,7 +360,22 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
 <div id="socialDrawer" hidden>
   <button type="button" id="socialBackdrop" aria-label="Fechar área Social"></button>
   <aside id="socialPanel" aria-label="Área Social">
-    <div class="social-panel-head"><div><strong>Área Social</strong><span>Amigos e notificações</span></div><button type="button" id="closeSocialBtn" aria-label="Fechar área Social">✕</button></div>
+    <div class="social-panel-head"><div><strong>Área Social</strong><span>Amigos, perfil e notificações</span></div><button type="button" id="closeSocialBtn" aria-label="Fechar área Social">✕</button></div>
+    <div id="profileBar">
+      <img id="profileAvatar" alt="Foto do perfil" src="">
+      <div id="profileInfo"><strong id="profileName"></strong><span id="profileEmail"></span></div>
+      <button type="button" id="editProfileBtn">Perfil</button>
+      <button type="button" id="logoutBtn">Sair</button>
+    </div>
+    <div id="profileEditor">
+      <input id="editName" placeholder="Nome de perfil" maxlength="30">
+      <label class="small-label" for="editAvatarFile">Foto de perfil</label>
+      <input id="editAvatarFile" type="file" accept="image/*">
+      <img id="editAvatarPreview" class="avatar-preview" alt="Pré-visualização da foto escolhida" hidden>
+      <button type="button" id="clearAvatarBtn" class="secondary">Remover foto</button>
+      <div class="bar"><button type="button" id="saveProfileBtn">Salvar perfil</button><button type="button" id="cancelProfileBtn">Cancelar</button></div>
+      <div id="profileMessage" class="auth-note"></div>
+    </div>
 <section id="communityHub" class="community-hub" hidden>
   <div class="hub-heading"><strong>Comunidade</strong><span>Adicione amigos e convide para esta sessão</span></div>
   <div class="hub-grid">
@@ -381,22 +396,6 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
 
 <main id="app">
   <section id="stage">
-    <div id="profileBar">
-      <img id="profileAvatar" alt="Foto do perfil" src="">
-      <div id="profileInfo"><strong id="profileName"></strong><span id="profileEmail"></span></div>
-      <button type="button" id="editProfileBtn">Perfil</button>
-      <button type="button" id="logoutBtn">Sair</button>
-    </div>
-    <div id="profileEditor">
-      <input id="editName" placeholder="Nome de perfil" maxlength="30">
-      <label class="small-label" for="editAvatarFile">Foto de perfil</label>
-      <input id="editAvatarFile" type="file" accept="image/*">
-      <img id="editAvatarPreview" class="avatar-preview" alt="Pré-visualização da foto escolhida" hidden>
-      <button type="button" id="clearAvatarBtn" class="secondary">Remover foto</button>
-      <div class="bar"><button type="button" id="saveProfileBtn">Salvar perfil</button><button type="button" id="cancelProfileBtn">Cancelar</button></div>
-      <div id="profileMessage" class="auth-note"></div>
-    </div>
-    <div id="historyPanel"><strong>Seu histórico de salas</strong><div id="historyList">Carregando...</div></div>
     <div class="code">Sala <b id="roomCode"></b></div>
     <div id="roomTools"><span id="roomPrivacy" class="small-label"></span><button type="button" id="copyInviteBtn" hidden>🔗 Copiar convite</button></div>
     <div id="roomNotice" role="status"></div>
@@ -752,23 +751,9 @@ function renderProfile(user) {
   $('profileEmail').textContent = user.email;
   $('profileAvatar').src = user.avatar_url || 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"%3E%3Ccircle cx="20" cy="20" r="20" fill="%2349365e"/%3E%3Ctext x="20" y="27" text-anchor="middle" font-size="20" fill="white"%3E' + encodeURIComponent(user.display_name.charAt(0).toUpperCase()) + '%3C/text%3E%3C/svg%3E';
 }
-async function loadHistory() {
-  try {
-    const data = await api('/api/history');
-    const list = $('historyList'); list.replaceChildren();
-    if (!data.history.length) { list.textContent = 'Suas salas visitadas aparecerão aqui.'; return; }
-    data.history.forEach(item => {
-      const row = document.createElement('div'); row.className = 'history-item';
-      const code = document.createElement('strong'); code.textContent = 'Sala ' + item.room_code;
-      const date = document.createElement('span'); date.textContent = new Date(item.joined_at).toLocaleString('pt-BR');
-      row.append(code, date); list.append(row);
-    });
-  } catch { $('historyList').textContent = 'Não foi possível carregar o histórico.'; }
-}
 function enterAccount(user) {
   renderProfile(user);
   $('authView').style.display = 'none'; $('lobby').style.display = 'grid'; $('communityHub').hidden = false; $('socialOpenBtn').hidden = false; closeSocialDrawer();
-  loadHistory();
   loadFriends().catch(()=>{}); loadNotifications().catch(()=>{});
   if (!socket.connected) socket.connect();
 }
