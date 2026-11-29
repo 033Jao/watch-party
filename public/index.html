@@ -657,7 +657,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
     </header>
     <div id="people"></div>
     <div id="log" aria-live="polite"></div>
-    <div id="typing"></div>
+    <div id="typing" role="status" aria-live="polite"></div>
     <div class="emoji-row" aria-label="Emojis rápidos">
       <button class="emoji-btn" type="button" data-emoji="😀">😀</button>
       <button class="emoji-btn" type="button" data-emoji="😂">😂</button>
@@ -1298,7 +1298,7 @@ document.querySelectorAll('[data-emoji]').forEach(btn => {
   btn.addEventListener('click', () => {
     $('chatIn').value += btn.dataset.emoji;
     $('chatIn').focus();
-    socket.emit('typing', true);
+    $('chatIn').dispatchEvent(new Event('input', { bubbles: true }));
   });
 });
 </script>
