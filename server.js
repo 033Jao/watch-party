@@ -50,6 +50,7 @@ const io = new Server(server, {
 });
 app.disable('x-powered-by');
 app.use(helmet({
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
