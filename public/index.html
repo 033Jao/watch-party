@@ -164,6 +164,46 @@ button{border-radius:13px;box-shadow:0 5px 16px #0002}button.secondary{backgroun
   #side{width:100%;height:55vh;min-height:340px;max-height:480px;flex:none;margin-top:.15rem;border-left:0;border-top:1px solid #293451;border-radius:18px 18px 0 0}
 }
 @media(prefers-reduced-motion:reduce){#socialPanel{animation:none}}
+
+/* Refinamento visual: Social, player e conversa */
+#socialPanel{padding:clamp(.8rem,3vw,1.2rem)}
+#profileBar{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:.55rem;align-items:center;padding:.85rem;margin:.2rem 0 .8rem;border:1px solid #35405f;border-radius:18px;background:linear-gradient(135deg,#1c2038,#12182a)}
+#profileAvatar{width:44px;height:44px;border:2px solid #8d79ed;box-shadow:0 0 0 3px #8d79ed22}
+#profileInfo{overflow:hidden}#profileInfo strong,#profileInfo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#profileBar button{padding:.58rem .8rem;border-radius:12px;font-size:.82rem;white-space:nowrap}
+#profileBar #logoutBtn{background:#202943;border-color:#394564;color:#d7def4;box-shadow:none}
+#profileEditor{border:1px solid #35405f;border-radius:16px;margin-bottom:.9rem}
+#socialPanel .community-hub{margin-top:.5rem}
+#socialPanel .hub-card{box-shadow:0 8px 24px #0002}
+#socialPanel .hub-item{align-items:center;min-height:44px}
+#stage{gap:1rem}
+#roomTools{align-items:center;justify-content:space-between;gap:.6rem}
+#loadForm{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch}
+#loadForm input{min-width:0;border-radius:14px;background:#101426;border-color:#343d5d}
+#loadForm button{border-radius:14px;padding-inline:1.1rem;background:linear-gradient(135deg,#9a83ff,#674ee0);border-color:#8a75f2;color:#fff}
+#screen{box-shadow:0 22px 70px #0008,0 0 0 1px #9b8cff22}
+#screenTools button{backdrop-filter:blur(14px);transition:background .18s,transform .18s}
+#side{border-radius:18px 0 0 18px}
+.message{flex-direction:row;align-items:flex-start;gap:.55rem;max-width:94%}
+.message.mine{flex-direction:row-reverse}
+.message-avatar{width:30px;height:30px;flex:0 0 30px;border-radius:50%;object-fit:cover;border:1px solid #8e7de0;background:#24203a;margin-top:2px}
+.message-content{display:flex;flex-direction:column;gap:.28rem;min-width:0;max-width:calc(100% - 38px)}
+.message.mine .message-content{align-items:flex-end}
+.message.mine .message-meta{justify-content:flex-end}
+.person{gap:.42rem}
+.person-avatar{width:22px;height:22px;border-radius:50%;object-fit:cover;border:1px solid #8172d2;background:#25203a}
+#chatForm{padding-bottom:calc(.85rem + env(safe-area-inset-bottom,0px))}
+@media(max-width:800px){
+ #app{grid-template-rows:auto minmax(390px,1fr)}
+ #stage{padding:calc(.9rem + 48px) .8rem .9rem}
+ #side{border-radius:18px 18px 0 0;height:62vh;min-height:420px}
+ #profileBar{grid-template-columns:40px minmax(0,1fr) auto auto;padding:.7rem}
+ #profileAvatar{width:40px;height:40px}
+ #profileBar button{padding:.55rem .68rem;font-size:.78rem}
+ #loadForm{grid-template-columns:1fr}
+ #loadForm button{min-height:48px}
+}
+@media(max-width:380px){#profileBar{grid-template-columns:36px minmax(0,1fr) auto auto;gap:.35rem}#profileAvatar{width:36px;height:36px}#profileBar button{padding:.5rem .55rem;font-size:.72rem}}
 </style>
 
 <!-- Redesign visual Watch Party: camada de estilos sem alterar a lógica do app. -->
@@ -547,6 +587,13 @@ function addMessage(m) {
   const mine = m.name === myName;
   const wrap = document.createElement('div');
   wrap.className = 'message' + (mine ? ' mine' : '');
+  const avatar = document.createElement('img');
+  avatar.className = 'message-avatar';
+  avatar.alt = '';
+  avatar.loading = 'lazy';
+  avatar.src = m.avatarUrl || ('data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="20" fill="#49365e"/><text x="20" y="26" text-anchor="middle" font-size="20" fill="white">' + (m.name || '?').charAt(0).toUpperCase() + '</text></svg>'));
+  const content = document.createElement('div');
+  content.className = 'message-content';
   const meta = document.createElement('div');
   meta.className = 'message-meta';
   const name = document.createElement('strong');
@@ -564,7 +611,8 @@ function addMessage(m) {
   const time = document.createElement('div');
   time.className = 'message-time';
   time.textContent = m.time || new Date().toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'});
-  wrap.append(meta, bubble, time);
+  content.append(meta, bubble, time);
+  wrap.append(avatar, content);
   const log = $('log');
   const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 100;
   log.append(wrap);
@@ -576,9 +624,10 @@ function renderPeople(list) {
   $('people').replaceChildren();
   list.slice(0, 8).forEach(person => {
     const pill = document.createElement('div'); pill.className = 'person';
-    const dot = document.createElement('span'); dot.className = 'person-dot';
+    const avatar = document.createElement('img'); avatar.className = 'person-avatar'; avatar.alt = ''; avatar.loading = 'lazy';
+    avatar.src = person.avatarUrl || ('data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="16" fill="#49365e"/><text x="16" y="21" text-anchor="middle" font-size="16" fill="white">' + (person.name || '?').charAt(0).toUpperCase() + '</text></svg>'));
     const label = document.createElement('span'); label.textContent = person.name + (person.isOwner ? ' · DONO' : '') + (person.isLeader ? ' · LÍDER' : '');
-    pill.append(dot, label);
+    pill.append(avatar, label);
     if (isRoomOwner && person.id !== socket.id) {
       const kick = document.createElement('button'); kick.type = 'button'; kick.textContent = 'Remover'; kick.title = 'Remover participante';
       kick.addEventListener('click', () => { if (confirm(`Remover ${person.name} da sala?`)) socket.emit('room:kick', person.id); });
