@@ -501,6 +501,36 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
   .lobby-brand-mark{width:52px;height:52px;margin-bottom:14px}
   .lobby-welcome p{margin-top:12px}
 }
+
+/* Ajustes finais de toque e leitura em celulares */
+@media(max-width:700px){
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;min-height:100svh}
+  #stage{padding:calc(.7rem + env(safe-area-inset-top,0px)) .7rem .8rem;gap:.75rem}
+  #roomTools{align-items:stretch;gap:.55rem}
+  #copyInviteBtn{flex:1 1 100%;min-height:46px;border-radius:13px}
+  #ownerTools{width:100%;justify-content:space-between}
+  #people{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:.65rem .8rem;overscroll-behavior-x:contain}
+  #people::-webkit-scrollbar{display:none}
+  .person{flex:0 0 auto;min-height:38px}
+  #side{height:clamp(360px,58dvh,560px);min-height:360px;max-height:560px}
+  #log{-webkit-overflow-scrolling:touch;min-height:0}
+  #typing{min-height:28px;padding-top:.2rem}
+  #chatForm{position:sticky;bottom:0;padding-bottom:calc(.75rem + env(safe-area-inset-bottom,0px))}
+  #chatIn{min-height:48px;font-size:16px}
+  #chatForm button{width:48px;min-width:48px;height:48px}
+  .emoji-row{overflow-x:auto;scrollbar-width:none;padding-bottom:.65rem}
+  .emoji-row::-webkit-scrollbar{display:none}
+  .emoji-btn{min-width:40px;min-height:40px}
+}
+@media(max-width:380px){
+  #roomPrivacy{font-size:.72rem}
+  #side{height:clamp(350px,56dvh,500px);min-height:350px}
+  .chat-head{padding:.75rem .8rem}
+  #people{padding-inline:.7rem}
+}
+@media(hover:none) and (pointer:coarse){
+  button{touch-action:manipulation}
+}
 </style>
 </head>
 <body>
@@ -601,7 +631,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #b6a6ff;outline-offse
 <main id="app">
   <section id="stage">
     <div class="code">Sala <b id="roomCode"></b></div>
-    <div id="roomTools"><span id="roomPrivacy" class="small-label"></span><button type="button" id="copyInviteBtn" hidden>🔗 Copiar convite</button><div id="ownerTools" hidden><label class="small-label" for="roomLimitSelect">Limite</label><select id="roomLimitSelect" aria-label="Limite de participantes"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option></select><button type="button" id="closeRoomBtn" class="secondary">Encerrar sala</button></div></div>
+    <div id="roomTools"><span id="roomPrivacy" class="small-label"></span><button type="button" id="copyInviteBtn" hidden aria-label="Compartilhar link de convite">↗ Compartilhar convite</button><div id="ownerTools" hidden><label class="small-label" for="roomLimitSelect">Limite</label><select id="roomLimitSelect" aria-label="Limite de participantes"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option></select><button type="button" id="closeRoomBtn" class="secondary">Encerrar sala</button></div></div>
     <div id="roomNotice" role="status"></div>
     <form class="bar" id="loadForm">
       <input id="url" placeholder="Link do YouTube ou de vídeo (.mp4, .m3u8)">
@@ -653,7 +683,7 @@ const socket = io({ autoConnect: false, reconnection: true, reconnectionAttempts
 let currentUser = null;
 const vid = $('vid');
 let yt, ytReady = false, kind = null, current = null, hls = null, applying = false, state = null;
-let isLeader = false, isRoomOwner = false, myName = '', typingTimer = null, pendingInvite = '';
+let isLeader = false, isRoomOwner = false, myName = '', typingTimer = null, isTyping = false, lastTypingSentAt = 0, pendingInvite = '';
 let activeRoomCode = '', activeJoinPassword = '', activeInviteToken = '', roomJoined = false, lastRoleKnown = false; 
 const users = new Map();
 
@@ -893,6 +923,7 @@ function emitRoomJoin() {
 socket.on('connect', () => { emitRoomJoin(); if(activeRoomCode) logSystem('Conexão restabelecida. Sincronizando a sala...'); });
 socket.on('disconnect', () => {
   roomJoined = false; lastRoleKnown = false;
+  clearTimeout(typingTimer); typingTimer = null; isTyping = false; lastTypingSentAt = 0;
   isLeader = false;
   $('loadForm').hidden = true;
   $('vid').controls = false;
@@ -920,6 +951,10 @@ socket.on('room:details', data => {
   $('roomCode').textContent = data.code;
   $('roomPrivacy').textContent = `${data.isPrivate ? '🔒 Sala privada' : '🌐 Sala pública'} · limite de ${data.maxMembers} pessoas`;
   $('ownerTools').hidden = !data.isOwner; $('roomLimitSelect').value=String(data.maxMembers);
+  if (data.inviteUrl) {
+    $('copyInviteBtn').dataset.url = data.inviteUrl;
+    $('copyInviteBtn').hidden = false;
+  }
 });
 socket.on('room:join-error', message => {
   roomJoined = false; activeRoomCode = ''; activeJoinPassword = ''; activeInviteToken = '';
@@ -1158,16 +1193,35 @@ $('createRoomBtn').onclick = async () => {
     $('createRoomBtn').disabled = true; $('lobbyMessage').textContent = 'Criando sua sala...';
     const data = await api('/api/rooms', { method: 'POST', body: JSON.stringify({ isPrivate, password: $('newRoomPassword').value, maxMembers: Number($('maxMembers').value) }) });
     const room = data.room;
-    $('copyInviteBtn').hidden = !room.isPrivate; $('copyInviteBtn').dataset.url = room.inviteUrl;
-    if (room.isPrivate) $('roomNotice').textContent = 'Convite privado criado. Copie o link e envie apenas para quem você quer convidar.';
+    $('copyInviteBtn').hidden = false;
+    $('copyInviteBtn').dataset.url = room.inviteUrl;
+    $('roomNotice').textContent = room.isPrivate
+      ? 'Link privado pronto. Quem tiver este convite poderá entrar sem digitar a senha.'
+      : 'Compartilhe o link para seus amigos entrarem nesta sala.';
     connectToRoom(room.code);
   } catch (err) { $('lobbyMessage').textContent = err.message; }
   finally { $('createRoomBtn').disabled = false; }
 };
 $('copyInviteBtn').onclick = async () => {
   const url = $('copyInviteBtn').dataset.url;
-  try { await navigator.clipboard.writeText(url); $('roomNotice').textContent = 'Link de convite copiado!'; }
-  catch { $('roomNotice').textContent = url; }
+  if (!url) return;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Watch Party', text: 'Vem assistir comigo no Watch Party!', url });
+      $('roomNotice').textContent = 'Convite compartilhado!';
+      return;
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+    }
+  }
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('Área de transferência indisponível');
+    await navigator.clipboard.writeText(url);
+    $('roomNotice').textContent = 'Link de convite copiado!';
+  } catch {
+    window.prompt('Copie o link para compartilhar a sala:', url);
+    $('roomNotice').textContent = 'Link de convite pronto para copiar.';
+  }
 };
 $('lobby').onsubmit = e => {
   e.preventDefault();
@@ -1188,18 +1242,33 @@ $('loadForm').onsubmit = e => {
   apply(state);
   $('url').value = '';
 };
+function stopTyping() {
+  clearTimeout(typingTimer);
+  typingTimer = null;
+  if (isTyping && socket.connected) socket.emit('typing', false);
+  isTyping = false;
+  lastTypingSentAt = 0;
+}
 $('chatForm').onsubmit = e => {
   e.preventDefault();
   const t = $('chatIn').value.trim();
   if (t) socket.emit('chat', t);
   $('chatIn').value = '';
-  socket.emit('typing', false);
+  stopTyping();
 };
 $('chatIn').addEventListener('input', () => {
-  socket.emit('typing', true);
+  const hasText = $('chatIn').value.trim().length > 0;
+  if (!hasText) { stopTyping(); return; }
+  const now = Date.now();
+  if (!isTyping || now - lastTypingSentAt >= 2000) {
+    socket.emit('typing', true);
+    isTyping = true;
+    lastTypingSentAt = now;
+  }
   clearTimeout(typingTimer);
-  typingTimer = setTimeout(() => socket.emit('typing', false), 1100);
+  typingTimer = setTimeout(stopTyping, 1400);
 });
+$('chatIn').addEventListener('blur', stopTyping);
 
 function hubItem(text, actions=[]) {
   const row=document.createElement('div'); row.className='hub-item';
