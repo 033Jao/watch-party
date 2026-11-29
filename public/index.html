@@ -665,7 +665,8 @@ const parseSrc = input => {
   const yt = ytId(input);
   if (yt) return 'yt:' + yt;
   let u;
-  const normalizedInput = /^https?:\\/\\//i.test(input) ? input : 'https://' + input;\n  try { u = new URL(normalizedInput); } catch { return null; }
+  const normalizedInput = /^https?:\/\//i.test(input) ? input : 'https://' + input;
+  try { u = new URL(normalizedInput); } catch { return null; }
   if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) return null;
   const host = u.hostname.toLowerCase().replace(/^www\./, '');
   const path = u.pathname;
